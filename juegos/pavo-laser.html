@@ -4,9 +4,13 @@
 <meta name="claude:search" content="Juego de acción lateral para niños: un pavo con pistola láser camina hacia la derecha y dispara rayos a zombis solitarios y hordas. Al encontrar un copo de nieve el paisaje cambia a un bioma de nieve. Se juega con botones táctiles de izquierda, derecha y disparo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#7fd0ff}canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
+<style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fd0ff}canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
 </head><body><canvas id="c"></canvas>
 <script>
+for(const ev of['selectstart','contextmenu','gesturestart'])document.addEventListener(ev,e=>e.preventDefault());
+document.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
 // ===== PAVO LÁSER · REGLAS DE HANS: ¡cambia estos números! =====
 const VIDAS = 5;                 // corazones del pavo
 const VELOCIDAD_PAVO = 2.2;      // más alto = camina más rápido
