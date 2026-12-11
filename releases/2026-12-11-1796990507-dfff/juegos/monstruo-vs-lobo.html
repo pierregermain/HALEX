@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Monstruo contra Lobo</title>
+<meta name="claude:search" content="Juego lateral para niños con el iPhone en horizontal: un monstruo dibujado a mano camina hacia la derecha, lanza estrellas ninja a los lobos y esquiva rayos, bombas y copos que caen del cielo. Se juega con botones táctiles de izquierda, derecha y lanzar.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff}canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
+</head><body><canvas id="c"></canvas>
+<script>
+for(const ev of['selectstart','contextmenu','gesturestart'])document.addEventListener(ev,e=>e.preventDefault());
+document.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+// ===== REGLAS DE HANS Y ALEX: ¡cambien estos números! =====
+const VIDAS = 5;                  // corazones del monstruo
+const VELOCIDAD_MONSTRUO = 2.4;   // más alto = camina más rápido
+const LANZA_CADA = 0.3;           // segundos entre estrellas ninja
+const VIDA_DEL_LOBO = 3;          // estrellas para vencer a un lobo
+const VELOCIDAD_LOBO = 0.9;
+const CADA_CUANTO_DISPARA = 1.8;  // segundos entre bolas del lobo
+const LO_QUE_CAE = ['rayo','rayo','bomba','copo'];  // dibujos que caen del cielo (img/rayo.png...)
+const CADA_CUANTO_CAE = 0.9;      // segundos
+const VELOCIDAD_CAIDA = 1.8;
+const PRIMER_GIGANTE_EN = 30;     // metros hasta el gigante de los pinchos
+const METROS_ENTRE_GIGANTES = 80;
+const VIDA_DEL_GIGANTE = 12;      // estrellas para vencerlo
+const BOLAS_POR_ATAQUE = 4;       // bolas con pinchos que lanza seguidas
+const VELOCIDAD_BOLAS_PINCHOS = 3;
+const ALTURA_SALTO = 1.3;
+// ==========================================================
+const hero=new Image(), wolf=new Image(), logo=new Image();
+logo.src="../img/logo.png"; hero.src="../img/monstruo.png"; wolf.src="../img/lobo.png";const gigImg=new Image(),pinImg=new Image(),estImg=new Image();gigImg.src="../img/gigante.png";pinImg.src="../img/pinchos.png";estImg.src="../img/estrella.png";
+const cae={};for(const n of new Set([...LO_QUE_CAE,'bomba'])){cae[n]=new Image();cae[n].src='../img/'+n+'.png'}
+const c=document.getElementById('c'), x=c.getContext('2d');
+let W,H,k,G,state='start',best=0,ac,last=0,endAt=0,tt=0;
+try{best=+localStorage.getItem('monstruo-best')||0}catch(_){}
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);k=Math.min(H/5,W/3);G=H*.8}
+addEventListener('resize',size);size();
+const vertical=()=>H>W;
+const M=()=>k*1.5; // un metro
+let h,cam,stars,balls,wolves,drops,pf,gig,spikes,nextGig,gkills,lives,kills,spawnT,fireT,dropT,flash,msg,msgT;
+function reset(){h={x:k*2,y:0,vy:0,hurt:0,step:0};gig=null;spikes=[];nextGig=PRIMER_GIGANTE_EN;gkills=0;cam=0;stars=[];balls=[];wolves=[];drops=[];pf=[];lives=VIDAS;kills=0;spawnT=2;fireT=0;dropT=2;flash=0;msg='';msgT=0}
+reset();
+// ---- sonido ----
+function beep(f,t,type,v){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=f;g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+t)}
+// ---- controles ----
+const ptr=new Map(), keys={};
+const B=()=>{const b=Math.min(Math.min(W,H)*.22,96);return{b,l:{x:b*.9,y:H-b*.9},r:{x:b*2.2,y:H-b*.9},f:{x:W-b*1.1,y:H-b*1.0,rad:b*.8},j:{x:W-b*2.6,y:H-b*.9}}};
+function hold(){const q=B();let L=!!(keys.ArrowLeft||keys.a),R=!!(keys.ArrowRight||keys.d),F=!!(keys[' ']||keys.f),J=!!(keys.ArrowUp||keys.w);
+  for(const p of ptr.values()){const near=(o,r)=>Math.hypot(p.x-o.x,p.y-o.y)<r;
+    if(near(q.l,q.b*.75))L=true;if(near(q.r,q.b*.75))R=true;if(near(q.f,q.f.rad*1.25))F=true;if(near(q.j,q.b*.75))J=true}
+  return{L,R,F,J}}
+function start(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}}
+  if(vertical())return;
+  if(state!='play'){if(state=='over'&&performance.now()-endAt<900)return;reset();state='play'}}
+c.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{c.setPointerCapture(e.pointerId)}catch(_){}start()});
+c.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>ptr.delete(e.pointerId));
+addEventListener('keydown',e=>{keys[e.key]=1;if([' ','ArrowLeft','ArrowRight','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==' '||e.key=='Enter')start()});
+addEventListener('keyup',e=>keys[e.key]=0);
+// ---- medidas ----
+const hs=()=>k*1.5, ws=()=>k*1.3;           // tamaño del monstruo y del lobo
+const meters=()=>Math.max(0,Math.floor((h.x-k*2)/M()));
+function say(t){msg=t;msgT=2}
+function puff(px,py,col,n){for(let i=0;i<n;i++)pf.push({x:px,y:py,vx:(Math.random()-.5)*k*3,vy:-Math.random()*k*2.5,t:.5,col})}
+function end(){state='over';endAt=performance.now();const m=meters();if(m>best){best=m;try{localStorage.setItem('monstruo-best',m)}catch(_){}}beep(110,.8,'triangle',.08)}
+function update(dt){
+  tt+=dt;const q=hold(),m=hs(),l=ws();
+  const dx=(q.R?1:0)-(q.L?1:0);if(dx)h.step+=dt*10;
+  h.x+=dx*k*VELOCIDAD_MONSTRUO*dt;
+  cam=Math.max(cam,h.x-W*.3);h.x=Math.max(h.x,cam+m*.4);
+  if(q.J&&h.y<=0){h.vy=k*Math.sqrt(2*16*ALTURA_SALTO);beep(500,.1,'triangle')}
+  h.vy-=k*16*dt;h.y=Math.max(0,h.y+h.vy*dt);if(h.y<=0)h.vy=Math.max(0,h.vy);
+  const hb=G-h.y; // pies del monstruo
+  h.hurt-=dt;msgT-=dt;flash-=dt;
+  const hurt=()=>{lives--;h.hurt=1.2;puff(h.x,G-m*.5,'#ff5a4f',10);beep(90,.3,'sawtooth',.07)};
+  // estrellas ninja
+  if(q.F&&(fireT-=dt)<=0){fireT=LANZA_CADA;stars.push({x:h.x+m*.3,y:hb-m*.75});beep(600,.05)}
+  else if(!q.F)fireT=Math.min(fireT,0);
+  // lobos
+  if(!gig&&(spawnT-=dt)<=0){wolves.push({x:cam+W+l,hp:VIDA_DEL_LOBO,v:k*VELOCIDAD_LOBO*(.8+Math.random()*.5),shot:1+Math.random(),fl:0,ph:0});
+    spawnT=Math.max(2,5-meters()*.03)+Math.random()*2;if(wolves.length==1)say('🐺 ¡Viene un lobo!')}
+  for(const w of wolves){w.x-=w.v*dt;w.fl-=dt;w.ph+=dt*8;
+    if(w.x<cam+W&&(w.shot-=dt)<=0){w.shot=CADA_CUANTO_DISPARA*(.7+Math.random()*.6);
+      const gx=w.x-l*.4,gy=G-l*.6,a=Math.atan2(hb-m*.5-gy,h.x-gx),v=k*2.6;
+      balls.push({x:gx,y:gy,vx:Math.cos(a)*v,vy:Math.sin(a)*v});beep(180,.12,'sawtooth')}
+    if(h.hurt<=0&&h.y<l*.5&&Math.abs(w.x-h.x)<(m+l)*.3){hurt();h.x=Math.max(cam+m*.4,h.x-k*.9);w.x+=k*.6}
+    if(w.x<cam-k*3)w.dead=1}
+  for(const s of stars){s.x+=k*7*dt;if(s.x>cam+W+k)s.dead=1;
+    for(const w of wolves)if(!w.dead&&!s.dead&&Math.abs(s.x-w.x)<l*.4&&s.y>G-l){s.dead=1;w.hp--;w.fl=.15;beep(900,.08);
+      if(w.hp<=0){w.dead=1;kills++;puff(w.x,G-l*.5,'#3fe0b0',14);beep(1200,.2,'triangle')}}}
+  for(const b of balls){b.x+=b.vx*dt;b.y+=b.vy*dt;
+    if(h.hurt<=0&&Math.hypot(b.x-h.x,b.y-(hb-m*.5))<m*.3){b.dead=1;hurt()}
+    if(b.y>G||b.x<cam-k)b.dead=1}
+  // gigante de los pinchos
+  const E=k*2.8;
+  if(!gig&&meters()>=nextGig){gig={x:cam+W+E,hp:VIDA_DEL_GIGANTE,t:2,left:0,fl:0};say('👹 ¡El gigante de los pinchos! ¡SALTA!');beep(80,.6,'sawtooth',.08)}
+  if(gig){gig.fl-=dt;gig.x=Math.max(Math.min(gig.x,cam+W-E*.4),gig.x-k*2*dt);
+    cam=Math.min(cam,gig.x-W*.55);h.x=Math.min(h.x,gig.x-E*.4);
+    if((gig.t-=dt)<=0){if(!gig.left)gig.left=BOLAS_POR_ATAQUE;
+      spikes.push({x:gig.x-E*.35,v:k*VELOCIDAD_BOLAS_PINCHOS*(.9+Math.random()*.3),r:k*.28,a:0});beep(140,.15,'square',.06);
+      gig.left--;gig.t=gig.left?.55+Math.random()*.4:2.2+Math.random()}
+    for(const s of stars)if(!s.dead&&s.x>gig.x-E*.35&&s.y>G-E){s.dead=1;gig.hp--;gig.fl=.15;beep(700,.08);
+      if(gig.hp<=0){puff(gig.x,G-E*.5,'#ff9f43',30);beep(1200,.5,'triangle',.08);say('🎉 ¡Venciste al gigante!');gkills++;nextGig=meters()+METROS_ENTRE_GIGANTES;gig=null;break}}}
+  for(const s of spikes){s.x-=s.v*dt;s.a-=s.v*dt/s.r;
+    if(h.hurt<=0&&Math.abs(s.x-h.x)<s.r+m*.2&&h.y<s.r*1.6){s.dead=1;hurt()}
+    if(s.x<cam-k)s.dead=1}
+  spikes=spikes.filter(s=>!s.dead);
+  // lo que cae del cielo
+  if((dropT-=dt)<=0){dropT=CADA_CUANTO_CAE*(.6+Math.random()*.8);const e=LO_QUE_CAE[Math.floor(Math.random()*LO_QUE_CAE.length)];
+    drops.push({e,x:cam+k+Math.random()*(W-k),y:-k*.5,v:k*VELOCIDAD_CAIDA*(.8+Math.random()*.5),r:Math.random()*6});
+    if(e=='rayo'){flash=.12;beep(60,.4,'sawtooth',.07)}}
+  for(const d of drops){d.y+=d.v*dt;d.r+=dt;
+    if(h.hurt<=0&&Math.abs(d.x-h.x)<m*.3&&d.y>hb-m*.9&&d.y<hb){d.dead=1;hurt()}
+    if(d.y>G){d.dead=1;puff(d.x,G,d.e=='bomba'?'#ff5a4f':d.e=='rayo'?'#ffd23f':'#bfe9ff',d.e=='bomba'?12:5);if(d.e=='bomba')beep(70,.25,'sawtooth',.06)}}
+  for(const p of pf){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=k*7*dt;p.t-=dt}
+  stars=stars.filter(s=>!s.dead);balls=balls.filter(b=>!b.dead);wolves=wolves.filter(w=>!w.dead);drops=drops.filter(d=>!d.dead);pf=pf.filter(p=>p.t>0);
+  if(lives<=0)end();
+}
+// ---- dibujo: solo los dibujos de Hans y Alex, sobre papel blanco ----
+const INK='#23308f';
+function tx(t,px,py,s,al){x.font='bold '+s+'px "Chalkboard SE","Comic Sans MS",system-ui';x.textAlign=al||'center';x.textBaseline='alphabetic';x.fillStyle=INK;x.fillText(t,px,py,W-20)}
+function sprite(img,cx,bottom,size,alpha,flip){if(!img.naturalWidth)return;const s=size/Math.max(img.width,img.height),w=img.width*s,ht=img.height*s;
+  x.save();x.translate(cx,bottom);if(flip)x.scale(-1,1);if(alpha)x.globalAlpha=alpha;x.drawImage(img,-w/2,-ht,w,ht);x.restore()}
+function spin(img,cx,cy,size,a){if(!img.naturalWidth)return;const s=size/Math.max(img.width,img.height);
+  x.save();x.translate(cx,cy);x.rotate(a);x.drawImage(img,-img.width*s/2,-img.height*s/2,img.width*s,img.height*s);x.restore()}
+function draw(){
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);const sx=v=>v-cam,m=hs(),l=ws();
+  for(const w of wolves)sprite(wolf,sx(w.x),G+Math.sin(w.ph)*k*.04,l,w.fl>0?.5:0);
+  if(gig)sprite(gigImg,sx(gig.x),G,k*2.8,gig.fl>0?.5:0);
+  for(const s of spikes)spin(pinImg,sx(s.x),G-s.r,s.r*2.4,s.a);
+  if(state!='start'&&!(h.hurt>0&&Math.floor(h.hurt*12)%2))sprite(hero,sx(h.x),G-h.y-(h.y?0:Math.abs(Math.sin(h.step))*k*.06),m);
+  for(const s of stars)spin(estImg,sx(s.x),s.y,k*.4,tt*12);
+  for(const b of balls)spin(cae.bomba||estImg,sx(b.x),b.y,k*.35,Math.atan2(b.vy,b.vx));
+  for(const d of drops){const im=cae[d.e];spin(im,sx(d.x),d.y,k*.9,d.e=='copo'?d.r:d.e=='bomba'?Math.sin(d.r*4)*.3:0)}
+  if(state!='start'){
+    tx('Vidas: '+Math.max(0,lives),20,36,22,'left');
+    tx(meters()+' m',W-16,36,24,'right');tx('Lobos: '+kills+(gkills?' · Gigantes: '+gkills:''),W-16,64,18,'right');
+    if(gig)tx('Gigante: '+gig.hp,W/2,36,22);
+    if(msgT>0)tx(msg.replace(/[^\p{L}\p{N}\s¡!¿?.,]/gu,'').trim(),W/2,H*.3,Math.min(32,W/11))}
+  if(state=='play')controls();
+}
+function controls(){const q=B(),hd=hold();x.lineWidth=3;x.textAlign='center';x.textBaseline='middle';
+  const btn=(o,r,on)=>{x.globalAlpha=on?.7:.3;x.strokeStyle=INK;x.beginPath();x.arc(o.x,o.y,r,0,7);x.stroke();x.globalAlpha=1};
+  for(const [o,t,on] of [[q.l,'◀',hd.L],[q.r,'▶',hd.R],[q.j,'▲',hd.J]]){btn(o,q.b*.7,on);x.globalAlpha=on?.7:.3;x.fillStyle=INK;x.font=q.b*.5+'px system-ui';x.fillText(t,o.x,o.y+2);x.globalAlpha=1}
+  btn(q.f,q.f.rad,hd.F);x.globalAlpha=hd.F?1:.6;spin(estImg,q.f.x,q.f.y,q.f.rad*1.3,tt*2);x.globalAlpha=1;x.textBaseline='alphabetic'}
+function menu(){
+  const ctr=(s,py,sz)=>tx(s,W/2,py,sz);
+  if(vertical()){x.fillStyle='#fff';x.fillRect(0,0,W,H);ctr('Gira el iPhone',H*.5,30);ctr('se juega en horizontal',H*.58,20);return}
+  if(state=='start'){x.fillStyle='#fff';x.fillRect(0,0,W,H);
+    if(logo.naturalWidth){const lh=H*.42,lw=lh*logo.width/logo.height;x.drawImage(logo,W*.3-lw/2,H*.06,lw,lh)}
+    sprite(hero,W*.72,H*.66,H*.55);
+    tx('◀ ▶ caminar · ▲ saltar · estrella lanzar',W*.3,H*.6,Math.min(20,W/34));
+    tx('Salta las bolas con pinchos del gigante',W*.3,H*.68,Math.min(18,W/36));
+    ctr('¡TOCA para jugar!',H*.86,Math.min(30,W/20));
+    if(best)ctr('Récord: '+best+' m',H*.94,18)}
+  else{ctr('¡Los lobos ganaron!',H*.34,Math.min(34,W/14));ctr('Llegaste a '+meters()+' metros',H*.46,26);
+    ctr('Récord: '+best+' m · '+kills+' lobos vencidos',H*.55,20);ctr('Toca para jugar otra vez',H*.68,24)}
+}
+function loop(ms){const dt=Math.min(.04,(ms-last)/1000);last=ms;if(state=='play'&&!vertical())update(dt);else tt+=dt;draw();if(state!='play'||vertical())menu();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
