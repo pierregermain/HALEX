@@ -4,7 +4,8 @@
 <meta name="claude:search" content="Menú de videojuegos sencillos para niños. Se toca una tarjeta con un dibujo para jugar y un botón para volver al menú.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<style>
+<style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+
 html,body{margin:0;height:100%;background:#1d2050;color:#fff;font-family:"Chalkboard SE","Comic Sans MS",system-ui}
 main{height:100%;overflow:auto;box-sizing:border-box;padding:32px 20px;text-align:center}
 h1{color:#ffd23f;margin:0 0 24px;font-size:30px}
@@ -21,9 +22,11 @@ iframe{width:100%;height:100%;border:0;display:block}
 <main><h1>🎮 Los juegos de Alex y Hans</h1><div id="lista"></div></main>
 <div id="pantalla" hidden><iframe id="marco" title="Juego"></iframe><button id="volver" aria-label="Volver al menú">🏠</button></div>
 <script>
+for(const ev of['selectstart','contextmenu','gesturestart'])document.addEventListener(ev,e=>e.preventDefault());
+
 // Para añadir un juego nuevo, añade una línea aquí:
 const JUEGOS = [
-  { nombre: "Monstruo contra Lobo", dibujo: "img/logo.png", archivo: "juegos/monstruo-vs-lobo.html" },
+  { nombre: "Monstruo contra Lobo", dibujo: "img/monstruo-alex.png", archivo: "juegos/monstruo-vs-lobo.html" },
   { nombre: "Pavo Láser", dibujo: "img/pavo.png", archivo: "juegos/pavo-laser.html" },
 ];
 const lista=document.getElementById('lista'), pantalla=document.getElementById('pantalla'), marco=document.getElementById('marco');
