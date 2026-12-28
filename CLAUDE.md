@@ -50,3 +50,17 @@ Para añadir un nivel hay que tocar: `fondos`, `titulos`, la aparición del jefe
 - Publicar: `publish_files` del conector claude-artifacts, slug `ce8150bd-dad2-4b48-9b79-b762eea26ce7`, con `base_version` = la versión en vivo (`get_artifact`). Basta con enviar los archivos cambiados.
 - Después: copia en `releases/` y fila en el README.
 - `galeria.html` enseña todas las imágenes de `img/`. La lista es fija: hay que regenerarla al añadir dibujos. No se publica.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in local Markdown under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five default triage labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+The single-context layout uses the root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.

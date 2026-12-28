@@ -4,6 +4,7 @@ Videojuegos sencillos hechos con los dibujos de Alex y Hans. Se abren desde `ind
 
 - **Monstruo contra Lobo** (Alex): `juegos/monstruo-vs-lobo.html`
 - **Pavo Láser** (Hans): `juegos/pavo-laser.html`
+- **Oreo y Lula** (Elena, nombre provisional): `juegos/oreo-y-lula.html`. La historia completa está en `juegos/juego-de-elena.md`
 
 ## TODO: dibujos que faltan
 
@@ -19,6 +20,14 @@ Monstruo contra Lobo (Alex):
 - [x] Nivel 3 De los pinos: fondo, dinosaurio cabeza de Karnotaurio y nube de spray
 - [ ] **Bala de la metralleta** (ahora usa el rayo pequeño)
 - [ ] ¿En qué nivel sale el gigante de los pinchos? (ahora no sale)
+
+Oreo y Lula (Elena):
+
+- [x] Parte 1, el bosque
+- [x] Partes 0, 2, 3, 4 y 5
+- [ ] Quitar los botones "Probar parte" (`PRUEBAS = false`) cuando acaben las pruebas
+- [ ] Confirmar con Pierre las dudas de `juegos/juego-de-elena.md` (Eva, quién da la medicina, las cosas rojas)
+- [x] Bajar la vida: ahora son 10 vidas
 
 Otros dibujos que faltan para quitar lo que todavía no es vuestro:
 
@@ -40,6 +49,13 @@ Preview to play on the iPhone (claude.ai artifact, private until shared from its
 
 | Date | Link | Version | Snapshot | What changed |
 |------|------|---------|----------|--------------|
+| 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798475721-c56a | [releases/2026-12-28-1798475721-c56a](releases/2026-12-28-1798475721-c56a/index.html) | Oreo y Lula: recorded story comments, long meows (forest entrance and cure), Figaro's growl when he appears and sometimes when he returns, Alex's boings for jumps, Hans's boing for crossing a river, salto only over the maze's red objects |
+| 2026-12-25 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798172131-e768 | [releases/2026-12-25-1798172131-e768](releases/2026-12-25-1798172131-e768/index.html) | Oreo y Lula: recorded meows, good ones for Oreo and Lula and a bad one for Figaro |
+| 2026-12-25 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798171931-d919 | [releases/2026-12-25-1798171931-d919](releases/2026-12-25-1798171931-d919/index.html) | Oreo y Lula: DJ Mafia mixing mini-game (three records, three flasks); scenes can no longer be skipped too fast |
+| 2026-12-25 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798171523-cc41 | [releases/2026-12-25-1798171523-cc41](releases/2026-12-25-1798171523-cc41/index.html) | Oreo y Lula: recorded sounds (jump, walk, mud, water, moving tree), 10 lives, slower Figaro, easier hiding |
+| 2026-12-25 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798170943-137c | [releases/2026-12-25-1798170943-137c](releases/2026-12-25-1798170943-137c/index.html) | Oreo y Lula: parts 0 to 5 (opening, labyrinth, DJ Mafia, Eva, sleeping Figaro), with buttons to test each part |
+| 2026-12-25 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798170809-6e21 | [releases/2026-12-25-1798170809-6e21](releases/2026-12-25-1798170809-6e21/index.html) | Oreo y Lula: first recorded sounds, jump and boink |
+| 2026-12-25 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798170293-5173 | [releases/2026-12-25-1798170293-5173](releases/2026-12-25-1798170293-5173/index.html) | New game Oreo y Lula (Elena), part 1 the forest: rivers, moving plants, hiding from Figaro; 1000 life for testing |
 | 2026-12-12 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1797070901-d56f | [releases/2026-12-12-1797070901-d56f](releases/2026-12-12-1797070901-d56f/index.html) | Monstruo contra Lobo: one star per press, holding the button no longer keeps firing |
 | 2026-12-12 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1797070658-3c63 | [releases/2026-12-12-1797070658-3c63](releases/2026-12-12-1797070658-3c63/index.html) | Nivel 3 De los pinos: Alex's pine background and the Carnotaurus-head dinosaur with spray gun |
 | 2026-12-12 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1797070513-13fa | [releases/2026-12-12-1797070513-13fa](releases/2026-12-12-1797070513-13fa/index.html) | Nivel 2 Tormenta: Alex's storm background, title and the bad goblin with machine gun as enemy |
