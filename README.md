@@ -27,7 +27,7 @@ Oreo y Lula (Elena):
 - [x] Partes 0, 2, 3, 4 y 5
 - [ ] Quitar los botones "Probar parte" (`PRUEBAS = false`) cuando acaben las pruebas
 - [ ] Confirmar con Pierre las dudas de `juegos/juego-de-elena.md` (Eva, quién da la medicina, las cosas rojas)
-- [x] Bajar la vida: ahora son 10 vidas
+- [x] Bajar la vida: ahora son 8 vidas
 
 Otros dibujos que faltan para quitar lo que todavía no es vuestro:
 
@@ -49,6 +49,9 @@ Preview to play on the iPhone (public Claude artifact):
 
 | Date | Link | Version | Snapshot | What changed |
 |------|------|---------|----------|--------------|
+| 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798482549-5bc3 | [releases/2026-12-28-1798482549-5bc3](releases/2026-12-28-1798482549-5bc3/index.html) | Oreo y Lula: 8 lives, faster Figaro, cats hide behind trees, levels 1 to 4 in the selector and the three flasks keep their liquid levels after a perfect mix. |
+| 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798481973-c6ab | [releases/2026-12-28-1798481973-c6ab](releases/2026-12-28-1798481973-c6ab/index.html) | Oreo y Lula: each flask now shows the liquid level even when the browser skips the texture, including the third mixture and Figaro’s finished medicine. |
+| 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798481655-9fc2 | [releases/2026-12-28-1798481655-9fc2](releases/2026-12-28-1798481655-9fc2/index.html) | Oreo y Lula: full-body portraits of Oreo, Lula and Figaro. The level selector shows levels 1 to 5. Tap “¡TOCA para jugar!” to start at level 0. |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798481110-bbff | [releases/2026-12-28-1798481110-bbff](releases/2026-12-28-1798481110-bbff/index.html) | Oreo y Lula: title audio on selection, visible liquid in all three flasks and automatic victory narration after the meows. The game waits for both recordings to finish before allowing a return to the menu. |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798479546-9d5d | [releases/2026-12-28-1798479546-9d5d](releases/2026-12-28-1798479546-9d5d/index.html) | Oreo y Lula: 22 new MP3 recordings for the title, forest effects, Bakrooms, Mafia's potion, Eva, Figaro's house and both endings |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798475721-c56a | [releases/2026-12-28-1798475721-c56a](releases/2026-12-28-1798475721-c56a/index.html) | Oreo y Lula: recorded story comments, long meows (forest entrance and cure), Figaro's growl when he appears and sometimes when he returns, Alex's boings for jumps, Hans's boing for crossing a river, salto only over the maze's red objects |

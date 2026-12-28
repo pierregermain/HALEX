@@ -8,9 +8,9 @@ Save any new originals here as separate files, preserving their formats, and lis
 
 | Cat | Role | Cutout | Labeled photo |
 |-----|------|--------|---------------|
-| **Figaro** | Villain | `figaro-villano.png` | `figaro-villano-labeled.png` (large black and white cat in front) |
-| **Oreo** | Hero | `oreo-heroe.png` | `oreo-y-lula-heroes-labeled.png` (upper step, left) |
-| **Lula** | Hero | `lula-heroe.png` | `oreo-y-lula-heroes-labeled.png` (lower step, right) |
+| **Figaro** | Villain | `figaro-villano-v2.png` | `figaro-villano-labeled.png` (large black and white cat in front) |
+| **Oreo** | Hero | `oreo-heroe-v2.png` | `oreo-y-lula-heroes-labeled.png` (upper step, left) |
+| **Lula** | Hero | `lula-heroe-v2.png` | `oreo-y-lula-heroes-labeled.png` (lower step, right) |
 
 The labeled photos carry the corrected roles; the crossed-out words are the old labels.
 

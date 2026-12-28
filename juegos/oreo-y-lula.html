@@ -12,14 +12,14 @@ for(const ev of['selectstart','contextmenu','gesturestart'])document.addEventLis
 for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 
 // ===== REGLAS DE ELENA: ¡cambia estos números! =====
-const VIDA = 10;                // vidas para todo el juego
+const VIDA = 8;                 // vidas para todo el juego
 const QUITA_CAER = 1;           // vidas que se pierden al caer al río
 const QUITA_PLANTA = 1;         // ... si te toca una planta
 const QUITA_FIGARO = 1;         // ... si te atrapa o te ve Figaro
 const VELOCIDAD_GATOS = 2.6;
 const ALTURA_SALTO = 1.3;
-const PRUEBAS = true;           // true: en el inicio salen botones para saltar a cualquier parte
-const VELOCIDAD_FIGARO = 2.1;   // más lento que los gatos (2.6), pero no se cansa
+const PRUEBAS = true;           // true: en el inicio salen botones para probar las partes 1 a 4
+const VELOCIDAD_FIGARO = 3.0;   // alcanza a los gatos (2.6) si corren sin esconderse
 const CERCA_DEL_ARBOL = 1.5;    // a qué distancia del árbol ya se esconden (más grande = más fácil)
 const VENTAJA = 7;              // a qué distancia empieza a perseguirlos
 // ----- PARTE 1: EL BOSQUE (posiciones; un gato mide más o menos 1) -----
@@ -49,7 +49,7 @@ const DORMIDO = [3.2,5];        // segundos que duerme
 // ===================================================
 const PIEDRA=1.3;
 const foto=n=>{const i=new Image();i.src='../img/elena/'+n;return i};
-const oreo=foto('oreo-heroe.png'),lula=foto('lula-heroe.png'),figaro=foto('figaro-villano.png'),
+const oreo=foto('oreo-heroe-v2.png'),lula=foto('lula-heroe-v2.png'),figaro=foto('figaro-villano-v2.png'),
   arbol=foto('arbol.png'),arbusto=foto('arbusto.png'),bloque=foto('bloque-s.png'),bakrooms=foto('entrada-bakrooms.png'),
   tacos=foto('escena-tacos.png'),nancy=foto('escena-nancy.png'),lab=foto('escena-laboratorio.png'),escEva=foto('escena-eva.png'),
   casa=foto('casa-figaro.png'),disco1=foto('disco-1.png'),disco2=foto('disco-2.png'),medicina=foto('medicina.png'),pared=foto('pared-bakrooms.png'),
@@ -173,11 +173,12 @@ function start(px,py){if(!ac){try{ac=new (window.AudioContext||window.webkitAudi
   if(state=='escena'){if(sePuedePasar())sigue();return}
   if(state!='start'){habla();state='start';return}   // sin vida o al final: otra vez desde el principio
   vida=VIDA;let n=0;
-  if(PRUEBAS&&px!=null)for(let i=0;i<6;i++){const o=botonParte(i);if(Math.hypot(px-o.x,py-o.y)<o.r*1.15)n=i}
+  if(PRUEBAS&&px!=null)for(const i of partesPrueba){const o=botonParte(i);if(Math.hypot(px-o.x,py-o.y)<o.r*1.15)n=i}
   // El selector reproduce el título al abrir el juego. Al empezar se corta para oír la escena.
   if(parent!==window)parent.postMessage('empezarJuego','*');
   empieza(n)}
-const botonParte=i=>({x:W/2+(i-2)*46,y:H*.94,r:17});
+const partesPrueba=[1,2,3,4];
+const botonParte=i=>({x:W/2+(i-(partesPrueba.length+1)/2)*46,y:H*.94,r:17});
 // ---- la historia: qué va después de qué ----
 let pag=[],npag=0,luego,tPag=0;
 function escena(p,despues){pag=p;npag=0;luego=despues;tPag=0;state='escena';endAt=performance.now();habla(p[0].voz,p[0].alTerminar)}
@@ -206,20 +207,24 @@ function frasco(cx,y,al,v=1,{im,color}=perfecto){if(!medicina.naturalWidth)retur
   x.drawImage(medicina,cx-w/2,y,w,al);
   x.save();x.beginPath();for(const [a,b] of interiorFrasco)x.lineTo(X(a/medicina.width),Y(b/medicina.height));x.closePath();x.clip();
   // Deja una franja visible en el fondo, incluso con el plato abajo del todo.
-  x.beginPath();const t=.89-v*.74;x.moveTo(X(0),Y(1));for(let u=0;u<=1.001;u+=.1)x.lineTo(X(u),Y(t+Math.sin(u*14+tt*4)*.012));x.lineTo(X(1),Y(1));x.closePath();x.clip();
-  x.globalCompositeOperation='multiply';
-  if(im.naturalWidth)x.drawImage(im,X(0),Y(0),w,al);
-  else{x.fillStyle=color;x.fillRect(X(0),Y(0),w,al)}
+  x.beginPath();const t=.89-v*.74;x.moveTo(X(0),Y(1));for(let u=0;u<=1.001;u+=.1)x.lineTo(X(u),Y(t+Math.sin(u*14+tt*4)*.012));x.lineTo(X(1),Y(1));x.closePath();
+  // El nivel se pinta siempre. La textura solo añade detalle al líquido.
+  x.fillStyle=color;x.fill();
+  if(im.naturalWidth){
+    x.clip();
+    x.globalAlpha*=.85;
+    x.drawImage(im,X(0),Y(0),w,al)
+  }
   x.restore()}
 function dibujaMezcla(){const m=M3(),ok=mez.hecho>0;
   tx(ok?'¡LA MEZCLA PERFECTA!':'Sube y baja los platos hasta la mezcla perfecta',W/2+(ok?0:20),H*.12,ok?Math.min(34,W/20):Math.min(23,W/33));
   mez.n.forEach((p,i)=>{const cx=m.col*(i+.5),dx=cx+m.col*.22,y=m.abajo-(m.abajo-m.arriba)*p.v,b=bienEsta(p),fx=cx-m.col*.2,fy=H*.3;
     x.globalAlpha=.3;x.strokeStyle=INK;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(dx,m.arriba-m.d*.1);x.lineTo(dx,m.abajo+m.d*.1);x.stroke();x.globalAlpha=1;
     gira([disco2,disco1,disco2][i],dx,y,m.d,p.ang+(b&&!ok?Math.sin(tt*10)*.12:0));
-    frasco(fx+(ok?Math.sin(tt*20+i)*1.5:0),fy,m.fr,ok?1:p.v,ok?perfecto:liquidos[i]);
+    frasco(fx+(ok?Math.sin(tt*20+i)*1.5:0),fy,m.fr,p.v,ok?perfecto:liquidos[i]);
     if(!ok)tx(b?'¡Así!':p.v<p.meta?'Más ▲':'Menos ▼',fx,H*.82,b?24:19)});
   if(ok)tx('Mafia es el mejor DJ de pociones',W/2,H*.86,Math.min(22,W/34))}
-function empieza(n){[parte0,parte1,parte2,parte3,parte4,parte5][n]()}
+function empieza(n){[parte0,parte1,parte2,parte3,parte4][n]()}
 function parte0(){parte=0;escena([
   {img:tacos,voz:'tacos',t:'Figaro comió unos tacos malos. ¡Está enfermo y muy enojado!'},
   {img:nancy,voz:'plan',t:'Nancy, la mamá, prepara un plan: hace falta una medicina mágica.',gatos:1},
@@ -330,13 +335,15 @@ function update5(dt){
 function dibuja5(){const X=v=>v*k;
   if(casa.naturalWidth){const al=G*1.02,w=al*casa.width/casa.height;x.globalAlpha=.55;x.drawImage(casa,W-w*.98,G-al,w,al);x.globalAlpha=1}
   repite(tierra,0,W,G-2,aw(),k*.62);
-  for(const a of ARB5())sprite(arbol,X(a),G+2,k*3);
+  dibujaGatosYArboles(ARB5(),X,1.2);
   const d=f5.duerme,fx=X(FX()),pronto=f5.t<.8;
-  if(figaro.naturalWidth){const al=k*1.9,w=al*figaro.width/figaro.height;x.save();x.translate(fx+(d&&pronto?Math.sin(tt*40)*2:0),G);x.scale(d?-1.08:-1,d?.62+Math.sin(tt*2)*.02:1);x.drawImage(figaro,-w/2,-al,w,al);x.restore()}
+  if(figaro.naturalWidth){
+    const ancho=d?1.08:1;
+    const w=Math.min(k*1.9*figaro.width/figaro.height,2*(W-fx-3)/ancho);
+    const al=w*figaro.height/figaro.width;
+    x.save();x.translate(fx+(d&&pronto?Math.sin(tt*40)*2:0),G);x.scale(-ancho,d?.62+Math.sin(tt*2)*.02:1);x.drawImage(figaro,-w/2,-al,w,al);x.restore()}
   tx(d?(pronto?'...':'Zzz'.slice(0,1+Math.floor(tt*2)%3)):pronto?'Tiene sueño...':'¡Está despierto!',fx-k*.2,G-k*(d?1.5:2.1),d?26:16);
-  const ver=h.hurt>0&&Math.floor(h.hurt*12)%2?.25:h.oculto?.45:1,b=Math.abs(Math.sin(h.paso))*.06;
-  sprite(lula,X(s2.x),G-(s2.y+b)*k,k*.95,ver,s2.cara>0);sprite(oreo,X(h.x),G-(h.y+b)*k,k*1.1,ver,h.cara>0);
-  x.save();x.globalAlpha=ver;frasco(X(h.x),G-(h.y+1.65)*k,k*.5);x.restore()}
+}
 // ================= Escenas =================
 function parrafo(t,cy,sz,mw){x.font='bold '+sz+'px "Chalkboard SE","Comic Sans MS",system-ui';const L=[];let l='';for(const p of t.split(' ')){if(x.measureText(l+' '+p).width>mw&&l){L.push(l);l=p}else l=l?l+' '+p:p}L.push(l);
   L.forEach((v,i)=>tx(v,W/2,cy+(i-(L.length-1)/2)*sz*1.25,sz))}
@@ -353,7 +360,11 @@ function dibujaEscena(){const p=pag[npag];if(!p)return;
     if(p.dj==2){frasco(W*.5,H*.4,H*.24);
       for(let i=0;i<3;i++){const t=(tPag*.6+i/3)%1;tx('?',W*(.46+i*.04),H*(.1+t*.26),34)}}
     else sprite(medicina,W*.5,H*.5+Math.sin(tPag*8)*5,H*.2)}
-  if(p.fin){sprite(oreo,W*.22,H*.66,H*.42,1,true);sprite(figaro,W*.5,H*.66,H*.5);sprite(lula,W*.78,H*.66,H*.38);parrafo('FIN',H*.79,40,W*.8)}
+  if(p.fin){
+    retrato(oreo,.18,.66,.42,.23,true);
+    retrato(figaro,.5,.66,.5,.36);
+    retrato(lula,.82,.66,.38,.23);
+    parrafo('FIN',H*.79,40,W*.8)}
   else parrafo(p.t,H*.79,Math.min(24,W/32),W*.86);
   if(sePuedePasar())tx('Toca para seguir ▶',W-18,H*.96,15,'right')}
 // ================= PARTE 1: el bosque =================
@@ -406,6 +417,11 @@ const INK='#23308f';
 function tx(t,px,py,s,al){x.font='bold '+s+'px "Chalkboard SE","Comic Sans MS",system-ui';x.textAlign=al||'center';x.textBaseline='alphabetic';x.fillStyle=INK;x.fillText(t,px,py,W-20)}
 function sprite(img,cx,bottom,ht,alpha,flip){if(!img.naturalWidth)return;const w=ht*img.width/img.height;
   x.save();x.translate(cx,bottom);if(flip)x.scale(-1,1);if(alpha!=null)x.globalAlpha=alpha;x.drawImage(img,-w/2,-ht,w,ht);x.restore()}
+// En los retratos se ajusta el tamaño al espacio disponible sin cortar el cuerpo ni la cola.
+function retrato(img,centro,base,alto,ancho,flip=false){
+  if(!img.naturalWidth)return;
+  const altura=Math.min(H*alto,W*ancho*img.height/img.width);
+  sprite(img,W*centro,H*base,altura,1,flip)}
 // Suelo, río y bosque: trozos de los dibujos de Elena, repetidos (uno sí y uno no, en espejo, para que se unan bien)
 function repite(img,x0,x1,y,w,ht,mueve=0){if(!img.naturalWidth||x1<=x0)return;
   x.save();x.beginPath();x.rect(x0,y-ht,x1-x0,ht*3);x.clip();
@@ -425,14 +441,27 @@ function draw(){
   x.fillStyle='#fff';x.fillRect(0,0,W,H);if(state=='start')return;if(state=='escena'){dibujaEscena();return}
   if(parte==2)dibuja2();else if(parte==5)dibuja5();else dibuja1();
   marcador()}
+function dibujaGatosYArboles(arboles,X,radio){
+  const refugio=h.oculto?arboles.find(a=>Math.abs(a-h.x)<radio):undefined;
+  const ver=h.hurt>0&&Math.floor(h.hurt*12)%2?.25:1;
+  const paso=Math.abs(Math.sin(h.paso))*.06;
+  const pasoLula=parte==5?paso:s2.y>.05?0:Math.abs(Math.cos(h.paso))*.06;
+  const xOreo=refugio==null?h.x:refugio+h.cara*.3;
+  const xLula=refugio==null?s2.x:refugio-h.cara*.4;
+  for(const a of arboles)if(a!==refugio)sprite(arbol,X(a),G+2,k*3);
+  sprite(lula,X(xLula),G-(s2.y+pasoLula)*k,k*.95,ver,s2.cara>0);
+  sprite(oreo,X(xOreo),G-(h.y+(parte==1&&h.y?0:paso))*k,k*1.1,ver,h.cara>0);
+  if(parte==5){
+    x.save();x.globalAlpha=ver;frasco(X(xOreo),G-(h.y+1.65)*k,k*.5);x.restore()
+  }
+  // El tronco tapa a los dos gatos y la medicina sin cambiar sus posiciones de juego.
+  if(refugio!=null)sprite(arbol,X(refugio),G+2,k*3)
+}
 function dibuja1(){
   const sx=v=>(v-cam)*k;
   lejos();suelo();
   sprite(bakrooms,sx(PUERTA+1.6),G,k*2.6);
-  for(const a of ARBOLES)sprite(arbol,sx(a),G+2,k*3);
-  const anda=Math.abs(Math.sin(h.paso))*.06,ver=h.hurt>0&&Math.floor(h.hurt*12)%2?.25:h.oculto?.35:1;
-  sprite(lula,sx(s2.x),G-(s2.y+(s2.y>.05?0:Math.abs(Math.cos(h.paso))*.06))*k,k*.95,ver,s2.cara>0);
-  sprite(oreo,sx(h.x),G-(h.y+(h.y?0:anda))*k,k*1.1,ver,h.cara>0);
+  dibujaGatosYArboles(ARBOLES,sx,CERCA_DEL_ARBOL);
   for(const p of PLANTAS){const o=planta(p);sprite(arbusto,sx(o.x),G-o.y*k,k*.75)}
   if(fig){const fx=sx(fig.x);
     if(fx>-k)sprite(figaro,fx,G-(brinco(fig.x)+Math.abs(Math.sin(tt*9))*(fig.modo=='busca'?0:.1))*k,k*1.7,1,fig.cara<0);
@@ -459,12 +488,19 @@ function menu(){
   if(vertical()){ctr('Gira el iPhone',H*.5,30);ctr('se juega en horizontal',H*.58,20);return}
   if(state=='start'){
     ctr('OREO Y LULA',H*.14,Math.min(44,W/16));ctr('y la medicina de Figaro',H*.23,20);
-    sprite(oreo,W*.2,H*.68,H*.38,1,true);sprite(lula,W*.38,H*.68,H*.34,1,true);sprite(figaro,W*.76,H*.68,H*.4,1,true);
-    tx('Oreo',W*.2,H*.76,18);tx('Lula',W*.38,H*.76,18);tx('Figaro, el villano',W*.76,H*.76,18);
+    retrato(oreo,.17,.68,.38,.19,true);
+    retrato(lula,.42,.68,.36,.25,true);
+    retrato(figaro,.77,.68,.4,.34,true);
+    tx('Oreo',W*.17,H*.76,18);tx('Lula',W*.42,H*.76,18);tx('Figaro, el villano',W*.77,H*.76,18);
     ctr('¡TOCA para jugar!',H*.86,Math.min(28,W/22));
-    if(PRUEBAS){tx('Probar parte:',botonParte(0).x-30,H*.94+5,14,'right');for(let i=0;i<6;i++){const o=botonParte(i);x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.stroke();tx(''+i,o.x,o.y+6,17)}}
+    if(PRUEBAS){tx('Probar parte:',botonParte(1).x-30,H*.94+5,14,'right');for(const i of partesPrueba){const o=botonParte(i);x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.stroke();tx(''+i,o.x,o.y+6,17)}}
     else ctr('◀ ▶ caminar · ▲ saltar · quietos junto a un árbol: esconderse',H*.95,15)}
-  else{sprite(figaro,W*.18,H*.75,H*.45);tx('¡Figaro ganó!',W*.62,H*.36,36);tx('Se acabaron las vidas: hay que empezar de nuevo',W*.62,H*.5,20);tx('Toca para empezar',W*.62,H*.66,24)}
+  else{
+    retrato(figaro,.18,.75,.45,.31);
+    tx('¡Figaro ganó!',W*.65,H*.33,36);
+    tx('Se acabaron las vidas.',W*.65,H*.46,20);
+    tx('Hay que empezar de nuevo',W*.65,H*.54,20);
+    tx('Toca para empezar',W*.65,H*.69,24)}
 }
 function loop(ms){const dt=Math.min(.04,(ms-last)/1000);last=ms;if(state=='play'&&!vertical())update(dt);else{tt+=dt;tPag+=dt;if(state=='escena'&&pag[npag]?.mezcla&&!vertical())pasoMezcla(dt)}sonidosDelJuego();draw();if(state!='play'||vertical())menu();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);

@@ -13,9 +13,9 @@ Figaro comió unos tacos malos y está enfermo. Nancy, la mamá, da a los gatos 
 
 | Personaje | Quién es | Papel | Imagen |
 |-----------|----------|-------|--------|
-| **Oreo** | Gato de pelo largo, cara toda negra | Héroe | `oreo-heroe.png` |
-| **Lula** | Gato de pelo largo, raya blanca entre los ojos | Héroe | `lula-heroe.png` |
-| **Figaro** | Gato grande blanco y negro | Villano; el único enfermo | `figaro-villano.png` |
+| **Oreo** | Gato de pelo largo, cara toda negra | Héroe | `oreo-heroe-v2.png` |
+| **Lula** | Gato de pelo largo, raya blanca entre los ojos | Héroe | `lula-heroe-v2.png` |
+| **Figaro** | Gato grande blanco y negro | Villano; el único enfermo | `figaro-villano-v2.png` |
 | **Mafia** | Perro rottweiler negro | Bueno. DJ y rey de las pociones mágicas. No sale antes de la parte 3 | Falta un dibujo suelto |
 | **Nancy** | La mamá | Da los ingredientes a los gatos | Sale en `parte-4-eva-y-nancy-original.jpg` |
 | **Eva** | "La malvada" (ver dudas) | Creó al Figaro malo | Sale en `parte-4-eva-y-nancy-original.jpg` |
@@ -35,9 +35,9 @@ Figaro comió unos tacos malos y está enfermo. Nancy, la mamá, da a los gatos 
 
 ### Vida (reglas del juego)
 
-- Hay **10 vidas** para todo el juego. Cada caída o golpe quita una.
+- Hay **8 vidas** para todo el juego. Cada caída o golpe quita una.
 - Si se quedan sin vidas, **se empieza el juego desde el principio**.
-- Figaro es más lento que los gatos, y esconderse tiene que ser fácil: basta con parar cerca de un árbol.
+- Figaro corre un poco más rápido que los gatos. Para esconderse, basta con parar cerca de un árbol.
 
 ### Capítulo 0 · La casa
 
