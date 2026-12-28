@@ -3,6 +3,8 @@
 > [!CAUTION]
 > 🔴 **¡Aviso! Todo el código de este repositorio se ha creado mediante vibe coding.**
 
+**[🎮 Jugar en línea](https://pierregermain.github.io/HALEX/)**
+
 Videojuegos sencillos hechos con los dibujos de Alex y Hans. Se abren desde `index.html`.
 
 - **Monstruo contra Lobo** (Alex): `juegos/monstruo-vs-lobo.html`
