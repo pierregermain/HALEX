@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#fff}canvas{display:block;width:100%;height:100%;touch-action:none}</style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff}canvas{display:block;width:100%;height:100%;touch-action:none}
+#jugar{position:absolute;bottom:6px;transform:translateX(-50%);border:0;border-radius:12px;background:#23308f;color:#fff;font-size:23px;cursor:pointer;touch-action:manipulation}
+#jugar:disabled{opacity:.45;cursor:default}
+</style>
 </head><body><canvas id="c"></canvas>
+<button id="jugar" type="button" aria-label="Empezar partida" hidden>▶</button>
 <script>
 for(const ev of['selectstart','contextmenu','gesturestart'])document.addEventListener(ev,e=>e.preventDefault());
-for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 
 // ===== REGLAS DE ELENA: ¡cambia estos números! =====
 const DIFICULTADES = [
@@ -17,7 +20,7 @@ const DIFICULTADES = [
   {nombre:'Media', vidas:6},
   {nombre:'Difícil', vidas:3}
 ];
-let dificultad = DIFICULTADES[1];
+let dificultad = null;
 const QUITA_CAER = 1;           // vidas que se pierden al caer al río
 const QUITA_PLANTA = 1;         // ... si te toca una planta
 const QUITA_FIGARO = 1;         // ... si te atrapa o te ve Figaro
@@ -72,13 +75,20 @@ const hueco=(px,m=0)=>HUECOS.find(([a,b])=>px>a+m&&px<b-m);
 // ¿hay río entre a y b? (de una orilla a otra, piedras incluidas)
 const rioEn=(a,b)=>RIOS.some(r=>b>r.en+.12&&a<r.en+r.ancho-.12);
 
-const c=document.getElementById('c'), x=c.getContext('2d');
+const c=document.getElementById('c'), x=c.getContext('2d'), jugar=document.getElementById('jugar');
+for(const ev of['touchstart','touchmove'])c.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 let W,H,k,G,state='start',ac,last=0,endAt=0,tt=0;
-function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);k=Math.min(H/5,W/3);G=H*.74}
+function size(){
+  const d=devicePixelRatio||1;
+  W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);k=Math.min(H/5,W/3);G=H*.74;
+  const ultimo=selectorDificultad().at(-1);
+  jugar.style.left=(ultimo.izquierda+ultimo.ancho+12+ultimo.alto/2)+'px';
+  jugar.style.width=jugar.style.height=ultimo.alto+'px';
+}
 addEventListener('resize',size);size();
 const vertical=()=>H>W;
 // Todas las posiciones van en unidades de k: así no cambia nada al girar el teléfono.
-let h,s2,cam,vida=dificultad.vidas,fig,msg,msgT,avisos,parte=1;
+let h,s2,cam,vida=0,fig,msg,msgT,avisos,parte=1;
 function reset(){parte=1;h={x:2,y:0,vy:0,cara:1,paso:0,hurt:0,agua:0,seguro:2,quieto:0,oculto:false};s2={x:1.1,y:0,cara:1};cam=0;fig=null;avisos={};msgT=0;say('¡Cruza el bosque!')}
 function say(t,s){msg=t;msgT=s||2.4}
 reset();
@@ -183,7 +193,7 @@ function hold(){const q=B();let L=!!(keys.ArrowLeft||keys.a),R=!!(keys.ArrowRigh
     const d=Math.hypot(vx,vy);return{vx:d?vx/d:0,vy:d?vy/d:0,J}}
   return{L,R,J}}
 function selectorDificultad(){
-  const ancho=Math.min(116,W*.18),alto=Math.min(44,H*.12);
+  const ancho=Math.min(116,W*.18),alto=Math.min(48,H*.12);
   return DIFICULTADES.map((opcion,i)=>({
     opcion, ancho, alto,
     izquierda:W/2+(i-1)*(ancho+10)-ancho/2,
@@ -207,6 +217,7 @@ function botonesNivel(){
   const radio=Math.min(34,H*.1,W/16);
   return niveles.map((nivel,i)=>({nivel,radio,x:W/2+(i-2)*radio*2.6,y:H*.48}));
 }
+function vuelveInicio(){state='start';dificultad=null}
 function start(px,py){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();cargaSonidos()}catch(_){}}
   if(ac&&ac.state!='running')ac.resume().catch(()=>{});
   if(vertical()||state=='play')return;
@@ -216,8 +227,8 @@ function start(px,py){if(!ac){try{ac=new (window.AudioContext||window.webkitAudi
     if(boton){
       dificultad=boton.opcion;
       toquesFigaro=0;
-      if(eligeNivel||tituloSonando)return;
-    }else if(tituloSonando){
+      return;
+    }else if(tituloSonando||!dificultad){
       return;
     }else if(eligeNivel){
       const nivel=botonesNivel().find(b=>Math.hypot(px-b.x,py-b.y)<=b.radio*1.15);
@@ -237,11 +248,11 @@ function start(px,py){if(!ac){try{ac=new (window.AudioContext||window.webkitAudi
       return;
     }
   }
-  if(tituloSonando||(state=='over'&&voz))return;
+  if(tituloSonando||(state=='start'&&!dificultad)||(state=='over'&&voz))return;
   if(performance.now()-endAt<(state=='over'?900:350))return;
   endAt=performance.now();
   if(state=='escena'){if(sePuedePasar())sigue();return}
-  if(state!='start'){habla();state='start';return}   // sin vida o al final: otra vez desde el principio
+  if(state!='start'){habla();vuelveInicio();return}
   toquesFigaro=0;
   eligeNivel=false;
   vida=dificultad.vidas;
@@ -312,15 +323,17 @@ function final(){parte=6;
   if(parent!==window)parent.postMessage('victoriaEnCurso','*');
   escena([
   {img:figaro,voz:'bosque',alTerminar:sigue,t:'¡Figaro se tomó la medicina y se curó!'},
-  {fin:1,voz:'victoria',t:'FIN',alTerminar:()=>{if(parent!==window)parent.postMessage('victoriaTerminada','*')}}],()=>{state='start'})}
+  {fin:1,voz:'victoria',t:'FIN',alTerminar:()=>{if(parent!==window)parent.postMessage('victoriaTerminada','*')}}],vuelveInicio)}
+jugar.onclick=()=>start();
 c.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{c.setPointerCapture(e.pointerId)}catch(_){}start(e.clientX,e.clientY)});
 c.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>ptr.delete(e.pointerId));
 addEventListener('keydown',e=>{
+  if(e.target===jugar&&(e.key==' '||e.key=='Enter'))return;
   keys[e.key]=1;
   if([' ','ArrowLeft','ArrowRight','ArrowUp'].includes(e.key))e.preventDefault();
   if(state=='start'&&(e.key=='ArrowLeft'||e.key=='ArrowRight')){
-    const i=DIFICULTADES.indexOf(dificultad)+(e.key=='ArrowLeft'?-1:1);
+    const i=dificultad?DIFICULTADES.indexOf(dificultad)+(e.key=='ArrowLeft'?-1:1):1;
     dificultad=DIFICULTADES[i]||dificultad;
     return;
   }
@@ -593,7 +606,7 @@ function menu(){
       retrato(lula,.42,.68,.36,.25,true);
       sprite(figaro,W*.77,H*.68,alturaFigaro(),1,true);
       tx('Oreo',W*.17,H*.74,18);tx('Lula',W*.42,H*.74,18);tx('Figaro, el villano',W*.77,H*.74,18);
-      if(!tituloSonando)ctr('Elige la dificultad para jugar',H*.83,Math.min(28,H*.07,W/22));
+      if(!dificultad)ctr('Elige la dificultad',H*.83,Math.min(28,H*.07,W/22));
     }
     const botones=selectorDificultad();
     for(const {opcion,izquierda,arriba,ancho,alto} of botones){
@@ -616,6 +629,9 @@ function menu(){
     tx('Hay que empezar de nuevo',W*.65,H*.54,20);
     if(!voz)tx('Toca para empezar',W*.65,H*.69,24)}
 }
-function loop(ms){const dt=Math.min(.04,(ms-last)/1000);last=ms;if(state=='play'&&!vertical())update(dt);else{tt+=dt;tPag+=dt;if(state=='escena'&&pag[npag]?.mezcla&&!vertical())pasoMezcla(dt)}sonidosDelJuego();draw();if(state!='play'||vertical())menu();requestAnimationFrame(loop)}
+function loop(ms){const dt=Math.min(.04,(ms-last)/1000);last=ms;if(state=='play'&&!vertical())update(dt);else{tt+=dt;tPag+=dt;if(state=='escena'&&pag[npag]?.mezcla&&!vertical())pasoMezcla(dt)}
+  jugar.hidden=state!='start'||!dificultad||eligeNivel||vertical();
+  jugar.disabled=tituloSonando;
+  sonidosDelJuego();draw();if(state!='play'||vertical())menu();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>
