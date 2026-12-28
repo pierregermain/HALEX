@@ -119,6 +119,15 @@ const SONIDOS={salto:['salto.mp3',1],camina:['walk.mp3',.7],barro:['match-barro.
 // cada grabación de miaus tiene varios: dónde empieza cada uno y cuánto dura (segundos)
 const MIAUS={oreo:[[0,.92],[1.65,.56],[2.99,.58],[4.13,.74],[5.39,1.24]],lula:[[.59,.96],[3.03,1.16]],figaro:[[0,1.08],[1.93,1.56]]};
 const listos={},sonando={},bucles={};let voz,alTerminar;
+let tituloSonando=false;
+if(parent!==window){
+  addEventListener('message',e=>{
+    if(e.source!==parent)return;
+    if(e.data==='tituloEnCurso')tituloSonando=true;
+    if(e.data==='tituloTerminado')tituloSonando=false;
+  });
+  parent.postMessage('juegoListo','*');
+}
 async function decodifica(f){const r=await fetch(f);if(!r.ok)throw new Error(f);return ac.decodeAudioData(await r.arrayBuffer())}
 async function cargaSonido(n){
   let f='../sonidos/'+SONIDOS[n][0];
@@ -136,6 +145,7 @@ function corta(n){const o=listos[n] instanceof Audio?listos[n]:sonando[n];if(!o)
   o.onended=null;if(o instanceof Audio){o.onerror=null;o.pause()}else o.stop()}
 // Una sola voz a la vez. Al cambiar de escena se cancela también lo que iba a sonar después.
 function habla(n,fin=null){if(voz)corta(voz);voz=n;alTerminar=fin;
+  if(n&&!ac){voz=null;fin?.();return}
   if(n){for(const m in MIAUS)corta(m);suena(n)}}
 // salto normal: uno de los dos boings de Alex, al azar. 'salto' es solo para las cosas rojas del laberinto; 'cruza' es el salto de río
 const boingAlex=()=>suena(Math.random()<.5?'alex1':'alex2');
@@ -210,6 +220,7 @@ function start(px,py){if(!ac){try{ac=new (window.AudioContext||window.webkitAudi
       toquesFigaro=0;
       return;
     }
+    if(tituloSonando)return;
     if(eligeNivel){
       const boton=botonesNivel().find(b=>Math.hypot(px-b.x,py-b.y)<=b.radio*1.15);
       if(!boton){
@@ -226,6 +237,7 @@ function start(px,py){if(!ac){try{ac=new (window.AudioContext||window.webkitAudi
       return;
     }
   }
+  if(tituloSonando||(state=='over'&&voz))return;
   if(performance.now()-endAt<(state=='over'?900:350))return;
   endAt=performance.now();
   if(state=='escena'){if(sePuedePasar())sigue();return}
@@ -233,16 +245,13 @@ function start(px,py){if(!ac){try{ac=new (window.AudioContext||window.webkitAudi
   toquesFigaro=0;
   eligeNivel=false;
   vida=dificultad.vidas;
-  // El selector reproduce el título al abrir el juego. Al empezar se corta para oír la escena.
-  if(parent!==window)parent.postMessage('empezarJuego','*');
   inicio()}
 // ---- la historia: qué va después de qué ----
 let pag=[],npag=0,luego,tPag=0;
 function escena(p,despues){pag=p;npag=0;luego=despues;tPag=0;state='escena';endAt=performance.now();habla(p[0].voz,p[0].alTerminar)}
 function sigue(){
-  if(voz=='perfecta'){felicitaMafia();return}
   tPag=0;npag++;habla(pag[npag]?.voz,pag[npag]?.alTerminar);if(npag>=pag.length)luego();else if(pag[npag].mezcla)empiezaMezcla()}
-const sePuedePasar=()=>pag[npag]?.mezcla?mez.hecho>2:!(parte==6&&voz)&&tPag>(parte==3?ESPERA_MAFIA:ESPERA_ESCENA);
+const sePuedePasar=()=>!voz&&(pag[npag]?.mezcla?mez.hecho>2:tPag>(parte==3?ESPERA_MAFIA:ESPERA_ESCENA));
 // ================= PARTE 3: la mezcla =================
 // Cada plato se arrastra: arriba echa más líquido en su frasco, abajo lo quita. No se puede perder.
 let mez;
@@ -257,7 +266,7 @@ function pasoMezcla(dt){const m=M3(),alto=m.abajo-m.arriba,mueve=(p,v)=>{v=Math.
     if(!a){const i=Math.max(0,Math.min(2,Math.floor(p.x/m.col)));a={i,y:p.y,v:mez.n[i].v};mez.agarra.set(id,a);mez.elegido=i}
     mueve(mez.n[a.i],a.v+(a.y-p.y)/alto)}
   const sube=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);if(sube)mueve(mez.n[mez.elegido],mez.n[mez.elegido].v+sube*dt*.4);
-  mez.bien=mez.n.every(bienEsta)?mez.bien+dt:0;if(mez.bien>.7){mez.hecho=.01;habla('perfecta',felicitaMafia)}}
+  mez.bien=mez.n.every(bienEsta)?mez.bien+dt:0;if(mez.bien>.7&&!voz){mez.hecho=.01;habla('perfecta',felicitaMafia)}}
 // Contorno interior del frasco, en píxeles de medicina.png.
 const interiorFrasco=[[48,12],[66,12],[60,78],[89,95],[100,103],[104,113],[82,121],[62,123],[19,125],[11,123],[9,119],[14,106],[40,76]];
 function frasco(cx,y,al,v=1,{im,color}=perfecto){if(!medicina.naturalWidth)return;const w=al*medicina.width/medicina.height,X=u=>cx-w/2+u*w,Y=u=>y+u*al;
@@ -310,13 +319,20 @@ for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>ptr.delete(e
 addEventListener('keydown',e=>{keys[e.key]=1;if([' ','ArrowLeft','ArrowRight','ArrowUp'].includes(e.key))e.preventDefault();if(!e.repeat&&(e.key==' '||e.key=='Enter'))start()});
 addEventListener('keyup',e=>keys[e.key]=0);
 // ---- juego ----
-function end(win){if(win)parte==1?parte2():parte==2?parte3():final();else{state='over';habla('derrota',()=>suena('figaro'));endAt=performance.now()}}
+// Si se alcanza la salida o se agotan las vidas, espera a que termine el comentario.
+let resultadoPendiente=null;
+function end(win){
+  if(voz){resultadoPendiente=win;return}
+  resultadoPendiente=null;
+  if(win)parte==1?parte2():parte==2?parte3():final();else{state='over';habla('derrota',()=>suena('figaro'));endAt=performance.now()}}
 function pierde(n,t){vida=Math.max(0,vida-n);h.hurt=1.5;say(t,1.6);if(vida<=0)end(false)}
 // dónde está ahora cada planta: x, y (altura sobre el suelo)
 const planta=p=>p.mueve=='lado'?{x:p.en+Math.sin(tt*1.6+p.en)*1,y:0}:{x:p.en,y:Math.max(0,Math.sin(tt*1.9+p.en)*2.1+.5)};
 // salto que hacen solos Lula y Figaro por encima del agua
 const brinco=px=>{const g=hueco(px);if(!g)return 0;const t=(px-g[0])/(g[1]-g[0]);return 4*.7*t*(1-t)};
-function update(dt){parte==2?update2(dt):parte==5?update5(dt):update1(dt)}
+function update(dt){
+  if(resultadoPendiente!==null){if(!voz)end(resultadoPendiente);return}
+  parte==2?update2(dt):parte==5?update5(dt):update1(dt)}
 // ================= PARTE 2: el laberinto, visto desde arriba =================
 // Nudos en una cuadrícula un poco torcida, unidos por pasillos. Los gatos caminan por el centro de los pasillos.
 const PASO=2.6,CENTRO=ANCHO_PASILLO/2-.275;let nudos,pasillos,g;
@@ -360,7 +376,7 @@ function update2(dt){
     const tocaPared=alPasillo(g);
     if(tocaPared&&!g.enPared&&h.hurt<=0){
       pierde(QUITA_PARED,'¡Ay! ¡No toques las paredes!');
-      if(state!='play')return
+      if(!vida)return
     }
     g.enPared=tocaPared;
     const u=g.rastro[g.rastro.length-1];if(Math.hypot(g.x-u.x,g.y-u.y)>.08){g.rastro.push({x:g.x,y:g.y});if(g.rastro.length>90)g.rastro.shift()}}
@@ -368,7 +384,7 @@ function update2(dt){
   g.vz-=16*dt;g.z=Math.max(0,g.z+g.vz*dt);if(g.z<=0)g.vz=Math.max(0,g.vz);
   if(h.hurt<=0&&g.z<ALTO_COSA)for(const p of pasillos)if(p.cosa&&Math.hypot(p.cosa.x-g.x,p.cosa.y-g.y)<TOCA){
     const b=detras(1);g.x=b.x;g.y=b.y;g.z=g.vz=0;g.salto=0;g.sobre=null;const c=g.rastro;while(c.length>2&&Math.hypot(c[c.length-1].x-b.x,c[c.length-1].y-b.y)>.1)c.pop();
-    pierde(QUITA_COSA,'¡Boink! ¡Salta las cosas rojas!');if(state!='play')return;break}
+    pierde(QUITA_COSA,'¡Boink! ¡Salta las cosas rojas!');if(!vida)return;break}
   suenaSalto2();
   if(Math.hypot(g.x-nudos.S.x,g.y-nudos.S.y)<.6)end(true)}
 function dibuja2(){const z=k*.92,ox=W/2-g.x*z,oy=H*.47-g.y*z,X=v=>ox+v*z,Y=v=>oy+v*z;
@@ -446,7 +462,7 @@ function update1(dt){
     else if(h.y<=0||!rioEn(h.x-l,h.x+l)){h.salto=0;boingAlex()}}
   // al agua: vuelven a la orilla
   if(h.y<=0){
-    if(hueco(h.x,.12)){h.x=hueco(h.seguro-.7,-.2)?h.seguro:h.seguro-.7;h.y=h.vy=0;s2.x=h.x-.3;s2.y=0;h.agua=1.6;suena('splash');pierde(QUITA_CAER,'¡Al agua!');if(state!='play')return}
+    if(hueco(h.x,.12)){h.x=hueco(h.seguro-.7,-.2)?h.seguro:h.seguro-.7;h.y=h.vy=0;s2.x=h.x-.3;s2.y=0;h.agua=1.6;suena('splash');pierde(QUITA_CAER,'¡Al agua!');if(!vida)return}
     else if(!hueco(h.x-.25)&&!hueco(h.x+.25))h.seguro=h.x}
   // Lula sigue a Oreo y salta sola los ríos
   let meta=h.x-h.cara*.85;const g=hueco(meta);
@@ -458,7 +474,7 @@ function update1(dt){
   h.oculto=h.quieto>.04&&ARBOLES.some(a=>Math.abs(a-h.x)<CERCA_DEL_ARBOL);
   // plantas
   for(const p of PLANTAS){const o=planta(p);
-    if(h.hurt<=0&&!h.oculto&&Math.abs(o.x-h.x)<.62&&h.y<o.y+.6&&h.y+.8>o.y){suena('golpePlanta');pierde(QUITA_PLANTA,'¡Ay! ¡La planta!');if(state!='play')return}}
+    if(h.hurt<=0&&!h.oculto&&Math.abs(o.x-h.x)<.62&&h.y<o.y+.6&&h.y+.8>o.y){suena('golpePlanta');pierde(QUITA_PLANTA,'¡Ay! ¡La planta!');if(!vida)return}}
   // Figaro
   if(!fig&&h.x>SALE_FIGARO){fig={x:h.x-VENTAJA,modo:'persigue',t:0,cara:1,grito:0};habla('persigue');say('¡Figaro! Es demasiado malo para luchar. ¡Corran!',3)}
   if(fig){const d=h.x-fig.x;fig.grito+=dt;
@@ -467,7 +483,7 @@ function update1(dt){
         habla('buscaGatos',()=>{if(fig?.modo=='vuelve')habla('escondidos',()=>suena(Math.random()<.5?'oreo':'lula'))})}
         else fig.x+=fig.cara*VELOCIDAD_FIGARO*dt}
       else{fig.x+=fig.cara*VELOCIDAD_FIGARO*dt;
-        if(h.hurt<=0&&Math.abs(d)<.85&&h.y<1){fig.x=h.x-VENTAJA;suena('figaro');pierde(QUITA_FIGARO,'¡Figaro los atrapó!');if(state!='play')return}}}
+        if(h.hurt<=0&&Math.abs(d)<.85&&h.y<1){fig.x=h.x-VENTAJA;suena('figaro');pierde(QUITA_FIGARO,'¡Figaro los atrapó!');if(!vida)return}}}
     else if(fig.modo=='busca'){fig.t-=dt;fig.cara=Math.floor(fig.t*2.5)%2?1:-1;
       if(!h.oculto)fig.modo='persigue';else if(fig.t<=0)fig.modo='vuelve'}
     else{fig.cara=-1;if(d<VENTAJA+1)fig.x-=VELOCIDAD_FIGARO*dt;else if(!h.oculto){fig.x=h.x-VENTAJA;fig.modo='persigue';if(fig.grito>=ESPERA_GRITO){fig.grito=0;habla('persigue')}}}
@@ -568,7 +584,7 @@ function menu(){
       retrato(lula,.42,.68,.36,.25,true);
       sprite(figaro,W*.77,H*.68,alturaFigaro(),1,true);
       tx('Oreo',W*.17,H*.74,18);tx('Lula',W*.42,H*.74,18);tx('Figaro, el villano',W*.77,H*.74,18);
-      ctr('¡TOCA para jugar!',H*.83,Math.min(28,H*.07,W/22));
+      if(!tituloSonando)ctr('¡TOCA para jugar!',H*.83,Math.min(28,H*.07,W/22));
     }
     const botones=selectorDificultad();
     tx('Elegir Dificultad:',botones[0].izquierda-12,H*.94,Math.min(18,W/38),'right');
@@ -590,7 +606,7 @@ function menu(){
     tx('¡Figaro ganó!',W*.65,H*.33,36);
     tx('Se acabaron las vidas.',W*.65,H*.46,20);
     tx('Hay que empezar de nuevo',W*.65,H*.54,20);
-    tx('Toca para empezar',W*.65,H*.69,24)}
+    if(!voz)tx('Toca para empezar',W*.65,H*.69,24)}
 }
 function loop(ms){const dt=Math.min(.04,(ms-last)/1000);last=ms;if(state=='play'&&!vertical())update(dt);else{tt+=dt;tPag+=dt;if(state=='escena'&&pag[npag]?.mezcla&&!vertical())pasoMezcla(dt)}sonidosDelJuego();draw();if(state!='play'||vertical())menu();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
