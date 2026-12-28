@@ -63,20 +63,26 @@ function hold(){const q=B();let L=!!(keys.ArrowLeft||keys.a),R=!!(keys.ArrowRigh
   for(const p of ptr.values()){const near=(o,r)=>Math.hypot(p.x-o.x,p.y-o.y)<r;
     if(near(q.l,q.b*.75))L=true;if(near(q.r,q.b*.75))R=true;if(near(q.f,q.f.rad*1.25))F=true;if(near(q.j,q.b*.75))J=true}
   return{L,R,F,J}}
-function start(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}}
+function start(){
   if(vertical())return;
-  if(state!='play'){if(state!='start'&&performance.now()-endAt<900)return;reset();state='play'}}
-c.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{c.setPointerCapture(e.pointerId)}catch(_){}start()});
+  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}}
+  if(state!='play'){if(state!='start'&&tt-endAt<.9)return;reset();state='play'}}
+addEventListener('resize',()=>{
+  if(!vertical())return;
+  ptr.clear();
+  for(const tecla in keys)keys[tecla]=0;
+});
+c.addEventListener('pointerdown',e=>{if(vertical())return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{c.setPointerCapture(e.pointerId)}catch(_){}start()});
 c.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>ptr.delete(e.pointerId));
-addEventListener('keydown',e=>{keys[e.key]=1;if([' ','ArrowLeft','ArrowRight','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==' '||e.key=='Enter')start()});
+addEventListener('keydown',e=>{if(vertical())return;keys[e.key]=1;if([' ','ArrowLeft','ArrowRight','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==' '||e.key=='Enter')start()});
 addEventListener('keyup',e=>keys[e.key]=0);
 // ---- medidas ----
 const hs=()=>k*1.5, ws=()=>k*1.3;           // tamaño del monstruo y del lobo
 const meters=()=>Math.max(0,Math.floor((h.x-k*2)/M()));
 function say(t){msg=t;msgT=2}
 function puff(px,py,col,n){for(let i=0;i<n;i++)pf.push({x:px,y:py,vx:(Math.random()-.5)*k*3,vy:-Math.random()*k*2.5,t:.5,col})}
-function end(win){state=win?'win':'over';endAt=performance.now();const m=meters();if(m>best){best=m;try{localStorage.setItem('monstruo-best',m)}catch(_){}}}
+function end(win){state=win?'win':'over';endAt=tt;const m=meters();if(m>best){best=m;try{localStorage.setItem('monstruo-best',m)}catch(_){}}}
 function update(dt){
   tt+=dt;const q=hold(),m=hs(),l=ws();
   const dx=(q.R?1:0)-(q.L?1:0);if(dx)h.step+=dt*10;
@@ -190,6 +196,11 @@ function menu(){
   else{x.globalAlpha=.85;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalAlpha=1;ctr(['','¡Los lobos ganaron!','¡El duende ganó!','¡El dinosaurio ganó!'][nivel],H*.34,Math.min(34,W/14));ctr('Llegaste a '+meters()+' metros',H*.46,26);
     ctr('Récord: '+best+' m · '+kills+' lobos vencidos',H*.55,20);ctr('Toca para jugar otra vez',H*.68,24)}
 }
-function loop(ms){const dt=Math.min(.04,(ms-last)/1000);last=ms;if(state=='play'&&!vertical())update(dt);else tt+=dt;draw();if(state!='play'||vertical())menu();requestAnimationFrame(loop)}
+function loop(ms){
+  const dt=Math.min(.04,(ms-last)/1000);last=ms;
+  requestAnimationFrame(loop);
+  if(vertical()){menu();return}
+  if(state=='play')update(dt);else tt+=dt;
+  draw();if(state!='play')menu()}
 requestAnimationFrame(loop);
 </script></body></html>

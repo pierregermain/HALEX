@@ -78,8 +78,21 @@ const JUEGOS = [
   { nombre: "Oreo y Lula", dibujo: "img/elena/oreo-heroe-v2.png", archivo: "juegos/oreo-y-lula.html", titulo: "sonidos/comentarios-dos/01-Comment-Title.mp3" },
 ];
 const lista=document.getElementById('lista'), pantalla=document.getElementById('pantalla'), marco=document.getElementById('marco');
-let titulo;
-function terminaTitulo(){marco.contentWindow.postMessage('tituloTerminado','*')}
+let titulo,tituloPendiente=false;
+function terminaTitulo(){
+  tituloPendiente=false;
+  marco.contentWindow.postMessage('tituloTerminado','*');
+}
+function actualizaTitulo(){
+  if(!tituloPendiente)return;
+  if(document.hidden||innerHeight>innerWidth){
+    titulo.pause();
+  }else if(titulo.paused){
+    titulo.play().catch(error=>{if(error.name!=='AbortError')terminaTitulo()});
+  }
+}
+addEventListener('resize',actualizaTitulo);
+document.addEventListener('visibilitychange',actualizaTitulo);
 for(const j of JUEGOS){
   const b=document.createElement('button');b.className='juego';
   const i=document.createElement('img');i.src=j.dibujo;i.alt='';
@@ -87,10 +100,11 @@ for(const j of JUEGOS){
   b.append(i,j.nombre);
   b.onclick=()=>{
     titulo=audio;
+    tituloPendiente=!!titulo;
     if(titulo){
       titulo.onended=titulo.onerror=terminaTitulo;
       titulo.currentTime=0;
-      titulo.play().catch(terminaTitulo);
+      actualizaTitulo();
     }
     if(admiteCompleta&&!instalada&&!enCompleta())cambiaCompleta(true);
     marco.src=j.archivo;
@@ -102,7 +116,7 @@ lista.insertAdjacentHTML('beforeend','<div class="pronto">❓<br>Próximo juego�
 const volver=document.getElementById('volver');
 addEventListener('message',e=>{
   if(e.source!==marco.contentWindow)return;
-  if(e.data==='juegoListo'&&titulo&&!titulo.paused&&!titulo.ended)marco.contentWindow.postMessage('tituloEnCurso','*');
+  if(e.data==='juegoListo'&&tituloPendiente)marco.contentWindow.postMessage('tituloEnCurso','*');
   if(e.data==='victoriaEnCurso')volver.hidden=true;
   if(e.data==='victoriaTerminada')volver.hidden=false
 });
