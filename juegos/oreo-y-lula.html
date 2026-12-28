@@ -163,11 +163,10 @@ function ambiente(n,v){const b=listos[n];if(!b||!ac)return;let l=bucles[n];
 const cerca=(d,lejos)=>Math.max(0,1-d/lejos);
 function sonidosDelJuego(){let agua=0,planta_=0,camina=0,barro=0;
   if(state=='play'&&!vertical()){const q=hold(),anda=parte==2?(q.vx||q.vy)&&g.z<=0:(q.L!=q.R)&&h.y<=0;
-    let orilla=false;
-    if(parte==1){for(const r of RIOS){const d=Math.max(0,r.en-h.x,h.x-r.en-r.ancho);agua=Math.max(agua,cerca(d,4)*.7);if(d<1.2)orilla=true}
+    if(parte==1){for(const r of RIOS){const d=Math.max(0,r.en-h.x,h.x-r.en-r.ancho);agua=Math.max(agua,cerca(d,4)*.7)}
       if(h.agua>0)agua=1;
       for(const p of PLANTAS)planta_=Math.max(planta_,cerca(Math.abs(planta(p).x-h.x),3.5))}
-    if(anda)orilla?barro=1:camina=1}
+    if(anda)parte==2?barro=1:camina=1}
   ambiente('agua',agua);ambiente('planta',planta_);ambiente('camina',camina);ambiente('barro',barro)}
 function despierta(){if(ac&&ac.state!='running')ac.resume().catch(()=>{});const b=listos[voz];if(b instanceof Audio&&b.paused&&!b.ended)b.play().catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)despierta();else{ac?.suspend();const b=listos[voz];if(b instanceof Audio)b.pause()}});
