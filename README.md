@@ -49,6 +49,7 @@ Preview to play on the iPhone (public Claude artifact):
 
 | Date | Link | Version | Snapshot | What changed |
 |------|------|---------|----------|--------------|
+| 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798483115-aa97 | [releases/2026-12-28-1798483115-aa97](releases/2026-12-28-1798483115-aa97/index.html) | Oreo y Lula: each new collision with a Bakrooms wall costs one life. Holding against the same wall costs only one life. |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798482549-5bc3 | [releases/2026-12-28-1798482549-5bc3](releases/2026-12-28-1798482549-5bc3/index.html) | Oreo y Lula: 8 lives, faster Figaro, cats hide behind trees, levels 1 to 4 in the selector and the three flasks keep their liquid levels after a perfect mix. |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798481973-c6ab | [releases/2026-12-28-1798481973-c6ab](releases/2026-12-28-1798481973-c6ab/index.html) | Oreo y Lula: each flask now shows the liquid level even when the browser skips the texture, including the third mixture and Figaro’s finished medicine. |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798481655-9fc2 | [releases/2026-12-28-1798481655-9fc2](releases/2026-12-28-1798481655-9fc2/index.html) | Oreo y Lula: full-body portraits of Oreo, Lula and Figaro. The level selector shows levels 1 to 5. Tap “¡TOCA para jugar!” to start at level 0. |

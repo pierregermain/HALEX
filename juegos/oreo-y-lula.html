@@ -39,6 +39,7 @@ const SEMILLA = 7;              // otro número = otro laberinto
 const ATAJOS = 7;               // caminos de más, para dar vueltas
 const COSAS_ROJAS = 0.3;        // de 0 a 1: cuántas cosas rojas hay que saltar
 const QUITA_COSA = 1;           // vidas que se pierden al tocar una cosa roja
+const QUITA_PARED = 1;          // vidas que se pierden al chocar con una pared
 // ----- PARTE 3: LA MEZCLA DE DJ MAFIA -----
 const PUNTERIA = 0.06;          // cuánto se puede fallar en cada frasco (más grande = más fácil)
 const ESPERA_ESCENA = 1.2;      // segundos antes de poder pasar cada escena
@@ -275,11 +276,13 @@ const PASO=2.4,CENTRO=.3;let nudos,pasillos,g;
   const S=id(COLUMNAS-1,FILAS-1);nudos.E=nudos[E];nudos.S=nudos[S];
   pasillos.forEach(p=>{if(p.ia!=E&&p.ib!=E&&p.ia!=S&&p.ib!=S&&az()<COSAS_ROJAS)p.cosa={x:(p.a.x+p.b.x)/2,y:(p.a.y+p.b.y)/2,ang:Math.atan2(p.b.y-p.a.y,p.b.x-p.a.x)+Math.PI/2,n:Math.floor(az()*3)}});
 })();
-function reset2(){parte=2;g={x:nudos.E.x,y:nudos.E.y,z:0,vz:0,cara:1,paso:0,rastro:[{x:nudos.E.x-.9,y:nudos.E.y},{x:nudos.E.x,y:nudos.E.y}]};h.hurt=0;h.oculto=false;fig=null;msgT=0;say('Busca la salida: EXIT',3)}
+function reset2(){parte=2;g={x:nudos.E.x,y:nudos.E.y,z:0,vz:0,cara:1,paso:0,enPared:false,rastro:[{x:nudos.E.x-.9,y:nudos.E.y},{x:nudos.E.x,y:nudos.E.y}]};h.hurt=0;h.oculto=false;fig=null;msgT=0;say('Busca la salida: EXIT',3)}
 // un punto del camino que han hecho, a distancia d por detrás
 function detras(d){const r=g.rastro;for(let i=r.length-1;i>0;i--){const l=Math.hypot(r[i].x-r[i-1].x,r[i].y-r[i-1].y);if(l>=d){const t=d/l;return{x:r[i].x+(r[i-1].x-r[i].x)*t,y:r[i].y+(r[i-1].y-r[i].y)*t}}d-=l}return r[0]}
 function alPasillo(o){let m=1e9,px,py;for(const {a,b} of pasillos){const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((o.x-a.x)*dx+(o.y-a.y)*dy)/(dx*dx+dy*dy))),qx=a.x+dx*t,qy=a.y+dy*t,d=Math.hypot(o.x-qx,o.y-qy);if(d<m){m=d;px=qx;py=qy}}
-  if(m>CENTRO){o.x=px+(o.x-px)*CENTRO/m;o.y=py+(o.y-py)*CENTRO/m}}
+  if(m<=CENTRO)return false;
+  o.x=px+(o.x-px)*CENTRO/m;o.y=py+(o.y-py)*CENTRO/m;
+  return true}
 const TOCA=.5,ALTO_COSA=.35;   // a qué distancia toca una cosa roja, y a qué altura ya pasa por encima
 // ¿puede llegar a tocar o pasar una cosa roja con l de alcance, por los pasillos? (1.3: lo que se ahorra cortando la esquina más cerrada)
 function llegaACosa(l){l+=TOCA;if(!pasillos.some(p=>p.cosa&&Math.hypot(p.cosa.x-g.x,p.cosa.y-g.y)<l))return false;l+=1.3;
@@ -298,7 +301,13 @@ function suenaSalto2(){const o=g.sobre;
 function update2(dt){
   tt+=dt;msgT-=dt;h.hurt-=dt;const q=hold();
   if(q.vx||q.vy){g.paso+=dt*10;if(Math.abs(q.vx)>.3)g.cara=q.vx<0?-1:1;
-    g.x+=q.vx*VELOCIDAD_GATOS*dt;g.y+=q.vy*VELOCIDAD_GATOS*dt;alPasillo(g);
+    g.x+=q.vx*VELOCIDAD_GATOS*dt;g.y+=q.vy*VELOCIDAD_GATOS*dt;
+    const tocaPared=alPasillo(g);
+    if(tocaPared&&!g.enPared&&h.hurt<=0){
+      pierde(QUITA_PARED,'¡Ay! ¡No toques las paredes!');
+      if(state!='play')return
+    }
+    g.enPared=tocaPared;
     const u=g.rastro[g.rastro.length-1];if(Math.hypot(g.x-u.x,g.y-u.y)>.08){g.rastro.push({x:g.x,y:g.y});if(g.rastro.length>90)g.rastro.shift()}}
   if(q.J&&g.z<=0){g.vz=Math.sqrt(2*16*ALTURA_SALTO);g.salto=1}
   g.vz-=16*dt;g.z=Math.max(0,g.z+g.vz*dt);if(g.z<=0)g.vz=Math.max(0,g.vz);

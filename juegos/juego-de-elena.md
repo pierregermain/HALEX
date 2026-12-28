@@ -63,6 +63,7 @@ Dibujos: `parte-2-laberinto-original.jpg` (el camino) y `parte-2-bakrooms-origin
 - Figaro no puede entrar aquí.
 - Laberinto visto desde arriba. Se entra por ENTER y hay que llegar a EXIT.
 - Se controla a **los dos gatos a la vez**.
+- Cada choque con una pared quita una vida. Para perder otra hay que separarse de la pared y volver a chocar.
 - Donde el boceto pone "...", nos inventamos más laberinto.
 - Los gatos tienen que saltar las cosas rojas del dibujo de los Bakrooms. Nadie sabe todavía qué son.
 
