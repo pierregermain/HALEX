@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="HALEX">
 <link rel="apple-touch-icon" href="img/pavo.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="acceso.js"></script>
 <style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 
 html,body{margin:0;height:100%;background:#1d2050;color:#fff;font-family:"Chalkboard SE","Comic Sans MS",system-ui}
@@ -20,6 +21,14 @@ h1{color:#ffd23f;margin:0 0 12px;font-size:30px}
     linear-gradient(currentColor 0 0) right bottom/6px 2px,linear-gradient(currentColor 0 0) right bottom/2px 6px;
   background-repeat:no-repeat}
 #ayudaCompleta{max-width:440px;margin:-6px auto 20px;line-height:1.45;font-size:16px}
+#instalacion{max-width:480px;margin:auto;font-size:18px;line-height:1.45}
+#instalacion h1{font-size:clamp(25px,7vw,32px);line-height:1.15}
+#instalacion p{margin:0 0 24px}
+#instalacion ol{margin:0;padding:0;list-style:none;counter-reset:paso;text-align:left}
+#instalacion li{counter-increment:paso;position:relative;padding:0 0 22px 46px}
+#instalacion li::before{content:counter(paso);position:absolute;left:0;top:0;width:32px;line-height:32px;text-align:center;border-radius:50%;background:#3fe0b0;color:#1d2050;font-weight:bold}
+#instalacion strong{color:#ffd23f}
+#instalacion li img{display:block;max-width:100%;height:auto;margin:12px auto 0;border-radius:14px}
 #completa:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
 #lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;max-width:640px;margin:auto}
 button{font:inherit;cursor:pointer}
@@ -31,19 +40,40 @@ button{font:inherit;cursor:pointer}
 iframe{width:100%;height:100%;border:0;display:block}
 #volver{position:absolute;top:6px;left:8px;border:0;border-radius:12px;background:#fff3;color:#fff;font-size:22px;padding:4px 12px}
 </style></head><body>
-<main><h1>🎮 Los juegos de Alex y Hans</h1>
+<main>
+<section id="instalacion" hidden>
+  <h1>Juega a HALEX en tu iPhone</h1>
+  <p>Para jugar con sonido, abre HALEX desde el icono de la pantalla de inicio.</p>
+  <ol>
+    <li>Toca <strong>Compartir</strong> en la barra del navegador. La imagen muestra dónde está en Chrome.
+      <img src="img/instalacion-1-compartir.png" width="900" height="589" alt="Barra del navegador con el botón Compartir, un cuadrado con una flecha hacia arriba, marcado en rojo a la izquierda."></li>
+    <li>Si ves <strong>Ver más</strong> (View More), tócalo. Elige <strong>Añadir a pantalla de inicio</strong> (Add to Home Screen).
+      <img src="img/instalacion-2-ver-mas.png" width="900" height="372" alt="Menú Compartir con el botón Ver más (View More), una flecha hacia abajo, marcado en rojo a la derecha.">
+      <img src="img/instalacion-2-anadir-a-inicio.png" width="900" height="931" alt="Lista de opciones con Añadir a pantalla de inicio (Add to Home Screen) marcada en rojo."></li>
+    <li>Si aparece <strong>Abrir como app web</strong> (Open as Web App), actívalo. Toca <strong>Añadir</strong> (Add).
+      <img src="img/instalacion-3-anadir.png" width="900" height="771" alt="Pantalla para añadir HALEX con Abrir como app web (Open as Web App) activado y el botón Añadir (Add) marcado en rojo arriba a la derecha."></li>
+    <li>Vuelve a la pantalla de inicio del iPhone y toca el icono de <strong>HALEX</strong> para elegir un juego.
+      <img src="img/instalacion-4-icono.png" width="331" height="361" style="width:150px" alt="Icono de HALEX, con el dibujo del pavo, en la pantalla de inicio del iPhone."></li>
+  </ol>
+</section>
+<section id="selector" hidden>
+<h1>🎮 Los juegos de Alex y Hans</h1>
 <button id="completa" type="button" hidden>Pantalla completa</button>
 <p id="ayudaCompleta" hidden>Para jugar sin las barras del navegador, toca <strong>Compartir</strong> y elige <strong>Añadir a pantalla de inicio</strong>. Si aparece <strong>Abrir como app web</strong>, actívalo. Toca <strong>Añadir</strong> y abre HALEX desde su icono.</p>
-<div id="lista"></div></main>
+<div id="lista"></div>
+</section>
+</main>
 <div id="pantalla" hidden><iframe id="marco" title="Juego"></iframe><button id="volver" aria-label="Volver al menú">🏠</button></div>
 <script>
 for(const ev of['selectstart','contextmenu','gesturestart'])document.addEventListener(ev,e=>e.preventDefault());
+
+document.getElementById('instalacion').hidden=!requiereInstalacion;
+document.getElementById('selector').hidden=requiereInstalacion;
 
 const completa=document.getElementById('completa'),raiz=document.documentElement;
 const ayudaCompleta=document.getElementById('ayudaCompleta');
 const admiteCompleta=document.fullscreenEnabled||document.webkitFullscreenEnabled;
 const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||'standalone' in navigator;
-const instalada=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 const enCompleta=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function actualizaCompleta(){
   completa.textContent=enCompleta()?'Salir de pantalla completa':'Pantalla completa';
@@ -93,7 +123,7 @@ function actualizaTitulo(){
 }
 addEventListener('resize',actualizaTitulo);
 document.addEventListener('visibilitychange',actualizaTitulo);
-for(const j of JUEGOS){
+for(const j of requiereInstalacion?[]:JUEGOS){
   const b=document.createElement('button');b.className='juego';
   const i=document.createElement('img');i.src=j.dibujo;i.alt='';
   const audio=j.titulo?new Audio(j.titulo):null;
@@ -112,7 +142,7 @@ for(const j of JUEGOS){
   };
   lista.append(b);
 }
-lista.insertAdjacentHTML('beforeend','<div class="pronto">❓<br>Próximo juego…<br>¡Dibújalo!</div>');
+if(!requiereInstalacion)lista.insertAdjacentHTML('beforeend','<div class="pronto">❓<br>Próximo juego…<br>¡Dibújalo!</div>');
 const volver=document.getElementById('volver');
 addEventListener('message',e=>{
   if(e.source!==marco.contentWindow)return;
