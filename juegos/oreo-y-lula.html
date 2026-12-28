@@ -12,13 +12,17 @@ for(const ev of['selectstart','contextmenu','gesturestart'])document.addEventLis
 for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 
 // ===== REGLAS DE ELENA: ¡cambia estos números! =====
-const VIDA = 8;                 // vidas para todo el juego
+const DIFICULTADES = [
+  {nombre:'Baja', vidas:9},
+  {nombre:'Media', vidas:6},
+  {nombre:'Difícil', vidas:3}
+];
+let dificultad = DIFICULTADES[1];
 const QUITA_CAER = 1;           // vidas que se pierden al caer al río
 const QUITA_PLANTA = 1;         // ... si te toca una planta
 const QUITA_FIGARO = 1;         // ... si te atrapa o te ve Figaro
 const VELOCIDAD_GATOS = 2.6;
 const ALTURA_SALTO = 1.3;
-const PRUEBAS = true;           // true: en el inicio salen botones para probar las partes 1 a 4
 const VELOCIDAD_FIGARO = 3.0;   // alcanza a los gatos (2.6) si corren sin esconderse
 const CERCA_DEL_ARBOL = 1.5;    // a qué distancia del árbol ya se esconden (más grande = más fácil)
 const VENTAJA = 7;              // a qué distancia empieza a perseguirlos
@@ -35,6 +39,7 @@ const ESPERA_GRITO = 25;        // segundos como mínimo entre un gruñido de Fi
 const PUERTA = 99;              // la entrada a los Bakrooms
 // ----- PARTE 2: EL LABERINTO -----
 const COLUMNAS = 11, FILAS = 6; // tamaño del laberinto
+const ANCHO_PASILLO = 1.65;     // espacio entre las dos paredes
 const SEMILLA = 7;              // otro número = otro laberinto
 const ATAJOS = 7;               // caminos de más, para dar vueltas
 const COSAS_ROJAS = 0.3;        // de 0 a 1: cuántas cosas rojas hay que saltar
@@ -73,7 +78,7 @@ function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W
 addEventListener('resize',size);size();
 const vertical=()=>H>W;
 // Todas las posiciones van en unidades de k: así no cambia nada al girar el teléfono.
-let h,s2,cam,vida=VIDA,fig,msg,msgT,avisos,parte=1;
+let h,s2,cam,vida=dificultad.vidas,fig,msg,msgT,avisos,parte=1;
 function reset(){parte=1;h={x:2,y:0,vy:0,cara:1,paso:0,hurt:0,agua:0,seguro:2,quieto:0,oculto:false};s2={x:1.1,y:0,cara:1};cam=0;fig=null;avisos={};msgT=0;say('¡Cruza el bosque!')}
 function say(t,s){msg=t;msgT=s||2.4}
 reset();
@@ -167,19 +172,70 @@ function hold(){const q=B();let L=!!(keys.ArrowLeft||keys.a),R=!!(keys.ArrowRigh
     for(const p of ptr.values()){const dx=p.x-q.p.x,dy=p.y-q.p.y,d=Math.hypot(dx,dy);if(d<q.b*2&&d>q.b*.2){vx=dx/d;vy=dy/d}if(Math.hypot(p.x-q.j.x,p.y-q.j.y)<q.b*1.05)J=true}
     const d=Math.hypot(vx,vy);return{vx:d?vx/d:0,vy:d?vy/d:0,J}}
   return{L,R,J}}
+function selectorDificultad(){
+  const ancho=Math.min(116,W*.18),alto=Math.min(44,H*.12);
+  const centro=Math.max(W/2,ancho*1.5+W*.23+30);
+  return DIFICULTADES.map((opcion,i)=>({
+    opcion, ancho, alto,
+    izquierda:centro+(i-1)*(ancho+10)-ancho/2,
+    arriba:H-alto-6
+  }));
+}
+// Cinco toques en los ojos de Figaro abren el selector secreto.
+let toquesFigaro=0,eligeNivel=false;
+const niveles=[parte1,parte2,parte3,parte4,parte5];
+const alturaFigaro=()=>Math.min(H*.4,W*.34*figaro.height/figaro.width);
+function tocaOjo(px,py){
+  if(!figaro.naturalWidth)return false;
+  const alto=alturaFigaro(),ancho=alto*figaro.width/figaro.height;
+  // El retrato se dibuja en espejo. Coordenadas relativas a la foto original.
+  return [[.62,.345],[.72,.306]].some(([u,v])=>{
+    const ojoX=W*.77+(.5-u)*ancho, ojoY=H*.68-(1-v)*alto;
+    return Math.hypot(px-ojoX,py-ojoY)<=Math.max(14,alto*.12);
+  });
+}
+function botonesNivel(){
+  const radio=Math.min(34,H*.1,W/16);
+  return niveles.map((nivel,i)=>({nivel,radio,x:W/2+(i-2)*radio*2.6,y:H*.48}));
+}
 function start(px,py){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();cargaSonidos()}catch(_){}}
   if(ac&&ac.state!='running')ac.resume().catch(()=>{});
-  if(vertical()||state=='play'||performance.now()-endAt<(state=='over'?900:350))return;
+  if(vertical()||state=='play')return;
+  let inicio=parte0;
+  if(state=='start' && py!=null){
+    const botones=selectorDificultad();
+    if(py>=botones[0].arriba){
+      const boton=botones.find(b=>px>=b.izquierda && px<=b.izquierda+b.ancho && py<=b.arriba+b.alto);
+      if(boton)dificultad=boton.opcion;
+      toquesFigaro=0;
+      return;
+    }
+    if(eligeNivel){
+      const boton=botonesNivel().find(b=>Math.hypot(px-b.x,py-b.y)<=b.radio*1.15);
+      if(!boton){
+        if(py>=H*.7)eligeNivel=false;
+        return;
+      }
+      inicio=boton.nivel;
+    }else if(tocaOjo(px,py)){
+      toquesFigaro++;
+      if(toquesFigaro===5){
+        eligeNivel=true;
+        toquesFigaro=0;
+      }
+      return;
+    }
+  }
+  if(performance.now()-endAt<(state=='over'?900:350))return;
   endAt=performance.now();
   if(state=='escena'){if(sePuedePasar())sigue();return}
   if(state!='start'){habla();state='start';return}   // sin vida o al final: otra vez desde el principio
-  vida=VIDA;let n=0;
-  if(PRUEBAS&&px!=null)for(const i of partesPrueba){const o=botonParte(i);if(Math.hypot(px-o.x,py-o.y)<o.r*1.15)n=i}
+  toquesFigaro=0;
+  eligeNivel=false;
+  vida=dificultad.vidas;
   // El selector reproduce el título al abrir el juego. Al empezar se corta para oír la escena.
   if(parent!==window)parent.postMessage('empezarJuego','*');
-  empieza(n)}
-const partesPrueba=[1,2,3,4];
-const botonParte=i=>({x:W/2+(i-(partesPrueba.length+1)/2)*46,y:H*.94,r:17});
+  inicio()}
 // ---- la historia: qué va después de qué ----
 let pag=[],npag=0,luego,tPag=0;
 function escena(p,despues){pag=p;npag=0;luego=despues;tPag=0;state='escena';endAt=performance.now();habla(p[0].voz,p[0].alTerminar)}
@@ -225,7 +281,6 @@ function dibujaMezcla(){const m=M3(),ok=mez.hecho>0;
     frasco(fx+(ok?Math.sin(tt*20+i)*1.5:0),fy,m.fr,p.v,ok?perfecto:liquidos[i]);
     if(!ok)tx(b?'¡Así!':p.v<p.meta?'Más ▲':'Menos ▼',fx,H*.82,b?24:19)});
   if(ok)tx('Mafia es el mejor DJ de pociones',W/2,H*.86,Math.min(22,W/34))}
-function empieza(n){[parte0,parte1,parte2,parte3,parte4][n]()}
 function parte0(){parte=0;escena([
   {img:tacos,voz:'tacos',t:'Figaro comió unos tacos malos. ¡Está enfermo y muy enojado!'},
   {img:nancy,voz:'plan',t:'Nancy, la mamá, prepara un plan: hace falta una medicina mágica.',gatos:1},
@@ -264,7 +319,7 @@ const brinco=px=>{const g=hueco(px);if(!g)return 0;const t=(px-g[0])/(g[1]-g[0])
 function update(dt){parte==2?update2(dt):parte==5?update5(dt):update1(dt)}
 // ================= PARTE 2: el laberinto, visto desde arriba =================
 // Nudos en una cuadrícula un poco torcida, unidos por pasillos. Los gatos caminan por el centro de los pasillos.
-const PASO=2.4,CENTRO=.3;let nudos,pasillos,g;
+const PASO=2.6,CENTRO=ANCHO_PASILLO/2-.275;let nudos,pasillos,g;
 (function(){let n=SEMILLA*7919+1;const az=()=>{n=(n+0x6D2B79F5)|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const id=(i,j)=>j*COLUMNAS+i;nudos=[];
   for(let j=0;j<FILAS;j++)for(let i=0;i<COLUMNAS;i++)nudos.push({i,j,x:i*PASO+(az()-.5)*.7,y:j*PASO+(az()-.5)*.7});
@@ -322,7 +377,7 @@ function dibuja2(){const z=k*.92,ox=W/2-g.x*z,oy=H*.47-g.y*z,X=v=>ox+v*z,Y=v=>oy
     for(let j=Math.floor(-oy/al);j*al+oy<H;j++)for(let i=Math.floor(-ox/w);i*w+ox<W;i++){x.save();x.translate(ox+i*w+(i&1?w:0),oy+j*al+(j&1?al:0));x.scale(i&1?-1:1,j&1?-1:1);x.drawImage(pared,0,0,w+1,al+1);x.restore()}x.globalAlpha=1}
   // pasillos de dos rayas, como en el boceto del laberinto
   x.lineCap=x.lineJoin='round';x.beginPath();for(const {a,b} of pasillos){x.moveTo(X(a.x),Y(a.y));x.lineTo(X(b.x),Y(b.y))}
-  x.strokeStyle=INK;x.lineWidth=z*1.15+6;x.stroke();x.strokeStyle='#fff';x.lineWidth=z*1.15;x.stroke();
+  x.strokeStyle=INK;x.lineWidth=z*ANCHO_PASILLO+6;x.stroke();x.strokeStyle='#fff';x.lineWidth=z*ANCHO_PASILLO;x.stroke();
   tx('ENTER',X(nudos.E.x),Y(nudos.E.y)+z*.1,z*.3);tx('EXIT',X(nudos.S.x),Y(nudos.S.y)+z*.13,z*.42);
   for(const p of pasillos)if(p.cosa){const o=p.cosa,im=cosas[o.n];if(im.naturalWidth){x.save();x.translate(X(o.x),Y(o.y));let a=o.ang;if(Math.cos(a)<0)a+=Math.PI;x.rotate(a);const w=z*1.1;x.drawImage(im,-w/2,-w*im.height/im.width/2,w,w*im.height/im.width);x.restore()}}
   const l=detras(.8),lz=Math.max(0,g.z*.8),ver=h.hurt>0&&Math.floor(h.hurt*12)%2?.25:1,b=Math.abs(Math.sin(g.paso))*.05;
@@ -496,14 +551,40 @@ function menu(){
   const ctr=(s,py,sz)=>tx(s,W/2,py,sz);if(state=='escena'&&!vertical())return;x.fillStyle='#fff';x.fillRect(0,0,W,H);
   if(vertical()){ctr('Gira el iPhone',H*.5,30);ctr('se juega en horizontal',H*.58,20);return}
   if(state=='start'){
-    ctr('OREO Y LULA',H*.14,Math.min(44,W/16));ctr('y la medicina de Figaro',H*.23,20);
-    retrato(oreo,.17,.68,.38,.19,true);
-    retrato(lula,.42,.68,.36,.25,true);
-    retrato(figaro,.77,.68,.4,.34,true);
-    tx('Oreo',W*.17,H*.76,18);tx('Lula',W*.42,H*.76,18);tx('Figaro, el villano',W*.77,H*.76,18);
-    ctr('¡TOCA para jugar!',H*.86,Math.min(28,W/22));
-    if(PRUEBAS){tx('Probar parte:',botonParte(1).x-30,H*.94+5,14,'right');for(const i of partesPrueba){const o=botonParte(i);x.strokeStyle=INK;x.lineWidth=2;x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.stroke();tx(''+i,o.x,o.y+6,17)}}
-    else ctr('◀ ▶ caminar · ▲ saltar · quietos junto a un árbol: esconderse',H*.95,15)}
+    if(eligeNivel){
+      ctr('Elegir nivel',H*.25,Math.min(36,H*.1));
+      botonesNivel().forEach((b,i)=>{
+        x.strokeStyle=INK;
+        x.lineWidth=2;
+        x.beginPath();
+        x.arc(b.x,b.y,b.radio,0,Math.PI*2);
+        x.stroke();
+        tx(String(i+1),b.x,b.y+b.radio*.28,b.radio*.85);
+      });
+      ctr('Volver',H*.83,Math.min(28,H*.07));
+    }else{
+      ctr('OREO Y LULA',H*.14,Math.min(44,W/16));ctr('y la medicina de Figaro',H*.23,20);
+      retrato(oreo,.17,.68,.38,.19,true);
+      retrato(lula,.42,.68,.36,.25,true);
+      sprite(figaro,W*.77,H*.68,alturaFigaro(),1,true);
+      tx('Oreo',W*.17,H*.74,18);tx('Lula',W*.42,H*.74,18);tx('Figaro, el villano',W*.77,H*.74,18);
+      ctr('¡TOCA para jugar!',H*.83,Math.min(28,H*.07,W/22));
+    }
+    const botones=selectorDificultad();
+    tx('Elegir Dificultad:',botones[0].izquierda-12,H*.94,Math.min(18,W/38),'right');
+    for(const {opcion,izquierda,arriba,ancho,alto} of botones){
+      const elegida=opcion===dificultad;
+      x.strokeStyle=INK;
+      x.lineWidth=2;
+      if(elegida){x.fillStyle=INK;x.fillRect(izquierda,arriba,ancho,alto)}
+      else x.strokeRect(izquierda,arriba,ancho,alto);
+      x.textAlign='center';
+      x.textBaseline='middle';
+      x.fillStyle=elegida?'#fff':INK;
+      x.font='bold '+Math.min(18,alto*.44)+'px "Chalkboard SE","Comic Sans MS",system-ui';
+      x.fillText(opcion.nombre,izquierda+ancho/2,arriba+alto/2);
+    }
+  }
   else{
     retrato(figaro,.18,.75,.45,.31);
     tx('¡Figaro ganó!',W*.65,H*.33,36);

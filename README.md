@@ -25,9 +25,9 @@ Oreo y Lula (Elena):
 
 - [x] Parte 1, el bosque
 - [x] Partes 0, 2, 3, 4 y 5
-- [ ] Quitar los botones "Probar parte" (`PRUEBAS = false`) cuando acaben las pruebas
+- [x] Elegir dificultad al empezar la partida
 - [ ] Confirmar con Pierre las dudas de `juegos/juego-de-elena.md` (Eva, quién da la medicina, las cosas rojas)
-- [x] Bajar la vida: ahora son 8 vidas
+- [x] Vidas por dificultad (Baja 9, Media 6, Difícil 3)
 
 Otros dibujos que faltan para quitar lo que todavía no es vuestro:
 
@@ -49,6 +49,7 @@ Preview to play on the iPhone (public Claude artifact):
 
 | Date | Link | Version | Snapshot | What changed |
 |------|------|---------|----------|--------------|
+| 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798483832-7d7e | [releases/2026-12-28-1798483832-7d7e](releases/2026-12-28-1798483832-7d7e/index.html) | Oreo y Lula: choose Baja (9 lives), Media (6) or Difícil (3), explore wider Bakrooms corridors and tap Figaro’s eyes five times to unlock levels 1 to 5. |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798483115-aa97 | [releases/2026-12-28-1798483115-aa97](releases/2026-12-28-1798483115-aa97/index.html) | Oreo y Lula: each new collision with a Bakrooms wall costs one life. Holding against the same wall costs only one life. |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798482549-5bc3 | [releases/2026-12-28-1798482549-5bc3](releases/2026-12-28-1798482549-5bc3/index.html) | Oreo y Lula: 8 lives, faster Figaro, cats hide behind trees, levels 1 to 4 in the selector and the three flasks keep their liquid levels after a perfect mix. |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798481973-c6ab | [releases/2026-12-28-1798481973-c6ab](releases/2026-12-28-1798481973-c6ab/index.html) | Oreo y Lula: each flask now shows the liquid level even when the browser skips the texture, including the third mixture and Figaro’s finished medicine. |
