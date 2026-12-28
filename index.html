@@ -36,12 +36,13 @@ function actualizaCompleta(){
 completa.hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 document.addEventListener('fullscreenchange',actualizaCompleta);
 document.addEventListener('webkitfullscreenchange',actualizaCompleta);
-completa.onclick=async()=>{
+async function cambiaCompleta(entrar){
   try{
-    if(enCompleta())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    if(!entrar)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
     else await (raiz.requestFullscreen||raiz.webkitRequestFullscreen).call(raiz);
   }catch(_){completa.textContent='Pantalla completa no disponible'}
-};
+}
+completa.onclick=()=>cambiaCompleta(!enCompleta());
 
 // Para añadir un juego nuevo, añade una línea aquí:
 const JUEGOS = [
@@ -64,6 +65,7 @@ for(const j of JUEGOS){
       titulo.currentTime=0;
       titulo.play().catch(terminaTitulo);
     }
+    if(!completa.hidden&&!enCompleta())cambiaCompleta(true);
     marco.src=j.archivo;
     pantalla.hidden=false
   };

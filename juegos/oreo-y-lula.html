@@ -184,10 +184,9 @@ function hold(){const q=B();let L=!!(keys.ArrowLeft||keys.a),R=!!(keys.ArrowRigh
   return{L,R,J}}
 function selectorDificultad(){
   const ancho=Math.min(116,W*.18),alto=Math.min(44,H*.12);
-  const centro=Math.max(W/2,ancho*1.5+W*.23+30);
   return DIFICULTADES.map((opcion,i)=>({
     opcion, ancho, alto,
-    izquierda:centro+(i-1)*(ancho+10)-ancho/2,
+    izquierda:W/2+(i-1)*(ancho+10)-ancho/2,
     arriba:H-alto-6
   }));
 }
@@ -213,26 +212,27 @@ function start(px,py){if(!ac){try{ac=new (window.AudioContext||window.webkitAudi
   if(vertical()||state=='play')return;
   let inicio=parte0;
   if(state=='start' && py!=null){
-    const botones=selectorDificultad();
-    if(py>=botones[0].arriba){
-      const boton=botones.find(b=>px>=b.izquierda && px<=b.izquierda+b.ancho && py<=b.arriba+b.alto);
-      if(boton)dificultad=boton.opcion;
+    const boton=selectorDificultad().find(b=>px>=b.izquierda && px<=b.izquierda+b.ancho && py>=b.arriba && py<=b.arriba+b.alto);
+    if(boton){
+      dificultad=boton.opcion;
       toquesFigaro=0;
+      if(eligeNivel||tituloSonando)return;
+    }else if(tituloSonando){
       return;
-    }
-    if(tituloSonando)return;
-    if(eligeNivel){
-      const boton=botonesNivel().find(b=>Math.hypot(px-b.x,py-b.y)<=b.radio*1.15);
-      if(!boton){
+    }else if(eligeNivel){
+      const nivel=botonesNivel().find(b=>Math.hypot(px-b.x,py-b.y)<=b.radio*1.15);
+      if(!nivel){
         if(py>=H*.7)eligeNivel=false;
         return;
       }
-      inicio=boton.nivel;
-    }else if(tocaOjo(px,py)){
-      toquesFigaro++;
-      if(toquesFigaro===5){
-        eligeNivel=true;
-        toquesFigaro=0;
+      inicio=nivel.nivel;
+    }else{
+      if(tocaOjo(px,py)){
+        toquesFigaro++;
+        if(toquesFigaro===5){
+          eligeNivel=true;
+          toquesFigaro=0;
+        }
       }
       return;
     }
@@ -316,7 +316,16 @@ function final(){parte=6;
 c.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{c.setPointerCapture(e.pointerId)}catch(_){}start(e.clientX,e.clientY)});
 c.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>ptr.delete(e.pointerId));
-addEventListener('keydown',e=>{keys[e.key]=1;if([' ','ArrowLeft','ArrowRight','ArrowUp'].includes(e.key))e.preventDefault();if(!e.repeat&&(e.key==' '||e.key=='Enter'))start()});
+addEventListener('keydown',e=>{
+  keys[e.key]=1;
+  if([' ','ArrowLeft','ArrowRight','ArrowUp'].includes(e.key))e.preventDefault();
+  if(state=='start'&&(e.key=='ArrowLeft'||e.key=='ArrowRight')){
+    const i=DIFICULTADES.indexOf(dificultad)+(e.key=='ArrowLeft'?-1:1);
+    dificultad=DIFICULTADES[i]||dificultad;
+    return;
+  }
+  if(!e.repeat&&(e.key==' '||e.key=='Enter'))start();
+});
 addEventListener('keyup',e=>keys[e.key]=0);
 // ---- juego ----
 // Si se alcanza la salida o se agotan las vidas, espera a que termine el comentario.
@@ -584,10 +593,9 @@ function menu(){
       retrato(lula,.42,.68,.36,.25,true);
       sprite(figaro,W*.77,H*.68,alturaFigaro(),1,true);
       tx('Oreo',W*.17,H*.74,18);tx('Lula',W*.42,H*.74,18);tx('Figaro, el villano',W*.77,H*.74,18);
-      if(!tituloSonando)ctr('¡TOCA para jugar!',H*.83,Math.min(28,H*.07,W/22));
+      if(!tituloSonando)ctr('Elige la dificultad para jugar',H*.83,Math.min(28,H*.07,W/22));
     }
     const botones=selectorDificultad();
-    tx('Elegir Dificultad:',botones[0].izquierda-12,H*.94,Math.min(18,W/38),'right');
     for(const {opcion,izquierda,arriba,ancho,alto} of botones){
       const elegida=opcion===dificultad;
       x.strokeStyle=INK;
