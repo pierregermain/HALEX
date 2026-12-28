@@ -1,0 +1,11 @@
+{
+  "name": "Los juegos de Alex y Hans",
+  "short_name": "HALEX",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1d2050",
+  "theme_color": "#1d2050",
+  "icons": [
+    { "src": "img/pavo.png", "sizes": "517x520", "type": "image/png" }
+  ]
+}
