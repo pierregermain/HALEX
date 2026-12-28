@@ -608,7 +608,14 @@ function controls(){const q=B(),hd=hold();x.lineWidth=3;
     x.textAlign='center';x.textBaseline='middle';x.font=q.b*.5+'px system-ui';x.fillText(t,o.x,o.y+2);x.globalAlpha=1}}
 function menu(){
   const ctr=(s,py,sz)=>tx(s,W/2,py,sz);if(state=='escena'&&!vertical())return;x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  if(vertical()){ctr('Gira el iPhone',H*.5,30);ctr('se juega en horizontal',H*.58,20);return}
+  if(vertical()){
+    ctr('Gira el iPhone',H*.5-54,30);
+    ctr('Para jugar en horizontal,',H*.5-12,20);
+    ctr('desactiva el bloqueo de la',H*.5+14,20);
+    ctr('orientación vertical en el',H*.5+40,20);
+    ctr('Centro de control.',H*.5+66,20);
+    return
+  }
   if(state=='start'){
     if(eligeNivel){
       ctr('Elegir nivel',H*.25,Math.min(36,H*.1));

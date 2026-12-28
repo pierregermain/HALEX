@@ -182,7 +182,15 @@ function controls(){const q=B(),hd=hold();x.lineWidth=3;x.textAlign='center';x.t
   btn(q.f,q.f.rad,hd.F);x.globalAlpha=hd.F?1:.6;spin(estImg,q.f.x,q.f.y,q.f.rad*1.3,tt*2);x.globalAlpha=1;x.textBaseline='alphabetic'}
 function menu(){
   const ctr=(s,py,sz)=>tx(s,W/2,py,sz);
-  if(vertical()){x.fillStyle='#fff';x.fillRect(0,0,W,H);ctr('Gira el iPhone',H*.5,30);ctr('se juega en horizontal',H*.58,20);return}
+  if(vertical()){
+    x.fillStyle='#fff';x.fillRect(0,0,W,H);
+    ctr('Gira el iPhone',H*.5-54,30);
+    ctr('Para jugar en horizontal,',H*.5-12,20);
+    ctr('desactiva el bloqueo de la',H*.5+14,20);
+    ctr('orientación vertical en el',H*.5+40,20);
+    ctr('Centro de control.',H*.5+66,20);
+    return
+  }
   if(state=='start'){x.fillStyle='#fff';x.fillRect(0,0,W,H);
     if(logo.naturalWidth){const lh=H*.42,lw=lh*logo.width/logo.height;x.drawImage(logo,W*.3-lw/2,H*.06,lw,lh)}
     sprite(hero,W*.72,H*.66,H*.55);
