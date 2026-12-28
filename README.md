@@ -45,10 +45,12 @@ Por decidir o comprobar:
 
 ## Releases
 
-Preview to play on the iPhone (claude.ai artifact, private until shared from its page):
+Preview to play on the iPhone (public Claude artifact):
 
 | Date | Link | Version | Snapshot | What changed |
 |------|------|---------|----------|--------------|
+| 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798481110-bbff | [releases/2026-12-28-1798481110-bbff](releases/2026-12-28-1798481110-bbff/index.html) | Oreo y Lula: title audio on selection, visible liquid in all three flasks and automatic victory narration after the meows. The game waits for both recordings to finish before allowing a return to the menu. |
+| 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798479546-9d5d | [releases/2026-12-28-1798479546-9d5d](releases/2026-12-28-1798479546-9d5d/index.html) | Oreo y Lula: 22 new MP3 recordings for the title, forest effects, Bakrooms, Mafia's potion, Eva, Figaro's house and both endings |
 | 2026-12-28 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798475721-c56a | [releases/2026-12-28-1798475721-c56a](releases/2026-12-28-1798475721-c56a/index.html) | Oreo y Lula: recorded story comments, long meows (forest entrance and cure), Figaro's growl when he appears and sometimes when he returns, Alex's boings for jumps, Hans's boing for crossing a river, salto only over the maze's red objects |
 | 2026-12-25 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798172131-e768 | [releases/2026-12-25-1798172131-e768](releases/2026-12-25-1798172131-e768/index.html) | Oreo y Lula: recorded meows, good ones for Oreo and Lula and a bad one for Figaro |
 | 2026-12-25 | https://claude.ai/artifact/SW1TK48U1uHv4bXSgy7MY2 | 1798171931-d919 | [releases/2026-12-25-1798171931-d919](releases/2026-12-25-1798171931-d919/index.html) | Oreo y Lula: DJ Mafia mixing mini-game (three records, three flasks); scenes can no longer be skipped too fast |

@@ -28,16 +28,30 @@ for(const ev of['selectstart','contextmenu','gesturestart'])document.addEventLis
 const JUEGOS = [
   { nombre: "Monstruo contra Lobo", dibujo: "img/monstruo-alex.png", archivo: "juegos/monstruo-vs-lobo.html" },
   { nombre: "Pavo Láser", dibujo: "img/pavo.png", archivo: "juegos/pavo-laser.html" },
-  { nombre: "Oreo y Lula", dibujo: "img/elena/oreo-heroe.png", archivo: "juegos/oreo-y-lula.html" },
+  { nombre: "Oreo y Lula", dibujo: "img/elena/oreo-heroe.png", archivo: "juegos/oreo-y-lula.html", titulo: "sonidos/comentarios-dos/01-Comment-Title.mp3" },
 ];
 const lista=document.getElementById('lista'), pantalla=document.getElementById('pantalla'), marco=document.getElementById('marco');
+let titulo;
 for(const j of JUEGOS){
   const b=document.createElement('button');b.className='juego';
   const i=document.createElement('img');i.src=j.dibujo;i.alt='';
+  const audio=j.titulo?new Audio(j.titulo):null;
   b.append(i,j.nombre);
-  b.onclick=()=>{marco.src=j.archivo;pantalla.hidden=false};
+  b.onclick=()=>{
+    titulo=audio;
+    if(titulo){titulo.currentTime=0;titulo.play().catch(()=>{})}
+    marco.src=j.archivo;
+    pantalla.hidden=false
+  };
   lista.append(b);
 }
 lista.insertAdjacentHTML('beforeend','<div class="pronto">❓<br>Próximo juego…<br>¡Dibújalo!</div>');
-document.getElementById('volver').onclick=()=>{pantalla.hidden=true;marco.src='about:blank'};
+const volver=document.getElementById('volver');
+addEventListener('message',e=>{
+  if(e.source!==marco.contentWindow)return;
+  if(e.data==='empezarJuego')titulo?.pause();
+  if(e.data==='victoriaEnCurso')volver.hidden=true;
+  if(e.data==='victoriaTerminada')volver.hidden=false
+});
+volver.onclick=()=>{titulo?.pause();pantalla.hidden=true;marco.src='about:blank'};
 </script></body></html>

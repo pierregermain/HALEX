@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Pavo Láser</title>
+<meta name="claude:search" content="Juego de acción lateral para niños: un pavo con pistola láser camina hacia la derecha y dispara rayos a zombis solitarios y hordas. Todo son dibujos a mano en tinta azul sobre papel blanco; al tocar un copo dibujado empiezan a caer copos y los zombis son más fuertes. Se juega con botones táctiles de izquierda, derecha y disparo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff}canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
+</head><body><canvas id="c"></canvas>
+<script>
+for(const ev of['selectstart','contextmenu','gesturestart'])document.addEventListener(ev,e=>e.preventDefault());
+document.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+// ===== PAVO LÁSER · REGLAS DE HANS: ¡cambia estos números! =====
+const VIDAS = 5;                 // corazones del pavo
+const VELOCIDAD_PAVO = 2.2;      // más alto = camina más rápido
+const DISPARO_CADA = 0.28;       // segundos entre rayos láser
+const PRIMER_COPO_EN = 40;       // metros hasta el primer copo de nieve ❄️
+const METROS_ENTRE_COPOS = 60;   // luego aparece el sol ☀️, otra vez la nieve...
+const ZOMBI_VIDA = 2;            // balas para vencer a un zombi solitario
+const ZOMBI_VELOCIDAD = 1.0;     // velocidad de los zombis
+const HORDA_PROBABILIDAD = 0.45; // 0 = nunca hordas, 1 = siempre hordas
+// ==================================================
+const pavoImg=new Image(), zombiImg=new Image(), rayoImg=new Image(), copoImg=new Image();
+pavoImg.src="../img/pavo.png"; zombiImg.src="../img/zombi.png"; rayoImg.src="../img/rayo.png"; copoImg.src="../img/copo.png";
+const c=document.getElementById('c'), x=c.getContext('2d');
+let W,H,k,G,state='start',best=0,ac,last=0,endAt=0;
+try{best=+localStorage.getItem('pavo-best')||0}catch(_){}
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);k=Math.min(H/5.5,W/3);G=H*.74}
+addEventListener('resize',size);size();
+const M=()=>k*1.5; // un metro
+let hero,cam,zs,bs,fl,pf,ps,item,biome,biomeTo,lives,kills,spawnT,fireT,msg,msgT,tt=0;
+const snowFlakes=Array.from({length:30},(_,i)=>({x:Math.random(),y:Math.random(),s:.4+Math.random()*.9,r:1.5+Math.random()*2.5}));
+function reset(){hero={x:k*2,hurt:0,face:1,step:0};cam=0;zs=[];bs=[];fl=[];pf=[];item=0;biome=biomeTo=0;lives=VIDAS;kills=0;spawnT=1.5;fireT=0;msg='';msgT=0}
+reset();
+// ---- sonido ----
+// motor de sonido: beep(frecuencia, segundos, tipo, volumen). Sin sonidos por ahora: Hans y Alex van a crear los suyos.
+function beep(f,t,type,v){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=f;g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+t)}
+// ---- controles ----
+const ptr=new Map(), keys={};
+const B=()=>{const b=Math.min(Math.min(W,H)*.2,96);return{b,l:{x:b*.9,y:H-b*.9},r:{x:b*2.2,y:H-b*.9},f:{x:W-b*1.1,y:H-b*1.0,rad:b*.8}}};
+function hold(){const q=B();let L=!!(keys.ArrowLeft||keys.a),R=!!(keys.ArrowRight||keys.d),F=!!(keys[' ']||keys.f);
+  for(const p of ptr.values()){const near=(o,r)=>Math.hypot(p.x-o.x,p.y-o.y)<r;
+    if(near(q.l,q.b*.75))L=true;if(near(q.r,q.b*.75))R=true;if(near(q.f,q.f.rad*1.25))F=true}
+  return{L,R,F}}
+function start(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}}
+  if(state!='play'){if(state=='over'&&performance.now()-endAt<900)return;reset();state='play'}}
+c.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{c.setPointerCapture(e.pointerId)}catch(_){}start()});
+c.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>ptr.delete(e.pointerId));
+addEventListener('keydown',e=>{keys[e.key]=1;if([' ','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();if(e.key==' '||e.key=='Enter')start()});
+addEventListener('keyup',e=>keys[e.key]=0);
+// ---- medidas ----
+const hw=()=>k*1.45, hh=()=>hw()*pavoImg.height/pavoImg.width||k*1.45;
+const zh=()=>hh()*1.1, zw=()=>zh()*(zombiImg.width/zombiImg.height||.47);
+const meters=()=>Math.max(0,Math.floor((hero.x-k*2)/M()));
+const itemAt=n=>k*2+(PRIMER_COPO_EN+METROS_ENTRE_COPOS*n)*M();
+function say(t){msg=t;msgT=2.2}
+function puff(px,py,col,n){for(let i=0;i<n;i++)pf.push({x:px,y:py,vx:(Math.random()-.5)*k*3,vy:-Math.random()*k*2.5,t:.5,col})}
+function spawn(){
+  const sx=cam+W+k, snow=biome>.5;
+  if(Math.random()<HORDA_PROBABILIDAD){const n=Math.min(9,4+Math.floor(meters()/40));
+    for(let i=0;i<n;i++)zs.push({x:sx+i*k*(.6+Math.random()*.6),hp:1+(snow?1:0),v:k*ZOMBI_VELOCIDAD*(.8+Math.random()*.5),fl:0,ph:Math.random()*6});
+    say('¡HORDA! 🧟🧟🧟')
+  }else zs.push({x:sx,hp:ZOMBI_VIDA+(snow?1:0),v:k*ZOMBI_VELOCIDAD*(1+Math.random()*.4),fl:0,ph:0});
+  if(snow)for(const z of zs)z.v=Math.max(z.v,k*ZOMBI_VELOCIDAD*1.1);
+}
+function end(){state='over';endAt=performance.now();const m=meters();if(m>best){best=m;try{localStorage.setItem('pavo-best',m)}catch(_){}}}
+function update(dt){
+  tt+=dt;const q=hold(),sp=k*VELOCIDAD_PAVO;
+  let dx=(q.R?1:0)-(q.L?1:0);if(dx){hero.face=dx;hero.step+=dt*10}
+  hero.x+=dx*sp*dt;
+  cam=Math.max(cam,hero.x-W*.32);
+  hero.x=Math.max(hero.x,cam+hw()*.5);
+  hero.hurt-=dt;msgT-=dt;
+  if(q.F&&(fireT-=dt)<=0){fireT=DISPARO_CADA;bs.push({x:hero.x-hw()/2+hw()*.30,y:G-hh()*.93,vx:k*9});puff(hero.x-hw()/2+hw()*.34,G-hh()*.93,'#ff2d55',3)}
+  else if(!q.F)fireT=Math.min(fireT,0);
+  if((spawnT-=dt)<=0){spawn();spawnT=Math.max(1.6,4.2-meters()*.02)+Math.random()*2}
+  for(const b of bs){b.x+=b.vx*dt;if(b.x>cam+W+k)b.dead=1;
+    for(const z of zs){if(z.dead||b.dead)continue;if(Math.abs(b.x-z.x)<zw()*.45&&b.y>G-zh()&&b.y<G){b.dead=1;z.hp--;z.fl=.12;
+      if(z.hp<=0){z.dead=1;kills++;puff(z.x,G-zh()*.5,'#7bd96a',12)}}}}
+  for(const z of zs){z.x-=z.v*dt;z.fl-=dt;z.ph+=dt*8;
+    if(!z.dead&&hero.hurt<=0&&Math.abs(z.x-hero.x)<hw()*.32+zw()*.3){lives--;hero.hurt=1.3;hero.x=Math.max(cam+hw()*.5,hero.x-k*.9);z.x+=k*.6;puff(hero.x,G-hh()*.5,'#ff5a4f',10)}
+    if(z.x<cam-k*3)z.dead=1}
+  bs=bs.filter(b=>!b.dead);zs=zs.filter(z=>!z.dead);
+  // copos de nieve / sol: el "portal" de bioma
+  const ix=itemAt(item);
+  if(ix<cam+W*2&&Math.random()<dt*5)fl.push({x:ix+(Math.random()-.5)*k,y:G-k*(.8+Math.random()*1.2),vx:-k*.5,ph:Math.random()*6});
+  for(const f of fl){f.x+=f.vx*dt;f.y+=dt*k*.15;f.ph+=dt*2}fl=fl.filter(f=>f.x>cam-k&&fl.length<60);
+  if(Math.abs(hero.x-ix)<k*.8){biomeTo=item%2==0?1:0;say(biomeTo?'❄️ ¡BIOMA DE NIEVE! ❄️':'☀️ ¡BIOMA DE PRADO! ☀️');item++}
+  biome+=Math.sign(biomeTo-biome)*Math.min(Math.abs(biomeTo-biome),dt*.7);
+  for(const p of pf){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=k*7*dt;p.t-=dt}pf=pf.filter(p=>p.t>0);
+  if(lives<=0)end();
+}
+// ---- dibujo: solo los dibujos de Hans y Alex, sobre papel blanco ----
+const INK='#23308f';
+function tx(t,px,py,s,col,al){x.font='bold '+s+'px "Chalkboard SE","Comic Sans MS",system-ui';x.textAlign=al||'center';x.textBaseline='alphabetic';x.fillStyle=INK;x.fillText(t,px,py,W-20)}
+const sinEmoji=t=>t.replace(/[^\p{L}\p{N}\s¡!¿?.,·:]/gu,'').replace(/\s+/g,' ').trim();
+function sprite(img,cx,bottom,w,flash,flip){if(!img.naturalWidth)return;const h=w*img.height/img.width;x.save();x.translate(cx,bottom);if(flip)x.scale(-1,1);
+  if(flash)x.globalAlpha=.55;x.drawImage(img,-w/2,-h,w,h);x.restore()}
+function spin(img,cx,cy,size,a,al){if(!img.naturalWidth)return;const s=size/Math.max(img.width,img.height);
+  x.save();x.translate(cx,cy);x.rotate(a||0);if(al!=null)x.globalAlpha=al;x.drawImage(img,-img.width*s/2,-img.height*s/2,img.width*s,img.height*s);x.restore()}
+function draw(){
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const sx=v=>v-cam;
+  // copo que cambia el bioma
+  const ix=itemAt(item);if(ix-cam>-k&&ix-cam<W+k)spin(copoImg,sx(ix),G-k*1.1+Math.sin(tt*3)*k*.12,k*1.1,Math.sin(tt*2)*.3);
+  for(const f of fl)spin(copoImg,sx(f.x)+Math.sin(f.ph)*k*.15,f.y,k*.3,f.ph,.8);
+  for(const z of zs)sprite(zombiImg,sx(z.x),G+Math.sin(z.ph)*k*.04,zw(),z.fl>0);
+  if(state!='start'&&!(hero.hurt>0&&Math.floor(hero.hurt*12)%2)){const bob=Math.abs(Math.sin(hero.step))*k*.06;sprite(pavoImg,sx(hero.x),G-bob,hw(),false)}
+  for(const b of bs)spin(rayoImg,sx(b.x)-k*.3,b.y,k*.55,-Math.PI/2);
+  if(biome>.02)for(const s of snowFlakes){s.y+=.0004*s.s;if(s.y>1){s.y=-.02;s.x=Math.random()}
+    spin(copoImg,((s.x+Math.sin(tt*s.s+s.r)*.01)%1)*W,s.y*H,k*.07*s.r,tt*s.s,Math.min(1,biome))}
+  if(state!='start'){
+    tx('Vidas: '+Math.max(0,lives),20,38,22,0,'left');
+    tx(meters()+' m',W-16,38,24,0,'right');tx('Zombis: '+kills,W-16,66,18,0,'right');
+    if(msgT>0)tx(sinEmoji(msg),W/2,H*.3,Math.min(32,W/11))}
+  if(state=='play'||state=='over')controls();
+}
+function controls(){const q=B(),h=hold();x.lineWidth=3;x.textAlign='center';x.textBaseline='middle';
+  const btn=(o,r,on)=>{x.globalAlpha=on?.7:.3;x.strokeStyle=INK;x.beginPath();x.arc(o.x,o.y,r,0,7);x.stroke();x.globalAlpha=1};
+  for(const [o,t,on] of [[q.l,'◀',h.L],[q.r,'▶',h.R]]){btn(o,q.b*.7,on);x.globalAlpha=on?.7:.3;x.fillStyle=INK;x.font=q.b*.5+'px system-ui';x.fillText(t,o.x,o.y+2);x.globalAlpha=1}
+  btn(q.f,q.f.rad,h.F);spin(rayoImg,q.f.x,q.f.y,q.f.rad*1.2,-Math.PI/2,h.F?1:.6);x.textBaseline='alphabetic'}
+const ctr=(s,py,sz)=>tx(s,W/2,py,sz);
+function menu(){
+  if(state=='start'){x.fillStyle='#fff';x.fillRect(0,0,W,H);
+    ctr('PAVO LÁSER',H*.13,Math.min(54,W/6.5));ctr('¡contra los zombis!',H*.13+Math.min(40,W/9),Math.min(28,W/13));
+    sprite(pavoImg,W*.32,H*.62,Math.min(W*.42,H*.3));sprite(zombiImg,W*.74,H*.62,Math.min(W*.2,H*.16)*1.2);
+    ctr('◀ ▶ caminar · rayo disparar',H*.76,Math.min(22,W/16));
+    ctr('Busca el copo para cambiar de bioma',H*.82,Math.min(20,W/18));
+    ctr('¡TOCA para jugar!',H*.91,Math.min(30,W/12));
+    if(best)ctr('Récord: '+best+' m',H*.96,18)}
+  else{x.globalAlpha=.85;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalAlpha=1;
+    ctr('¡Los zombis ganaron!',H*.34,Math.min(34,W/11));ctr('Llegaste a '+meters()+' metros',H*.43,26);
+    ctr('Récord: '+best+' m · '+kills+' zombis vencidos',H*.50,20);ctr('Toca para jugar otra vez',H*.60,24)}
+}
+function loop(ms){const dt=Math.min(.04,(ms-last)/1000);last=ms;if(state=='play')update(dt);else tt+=dt;draw();if(state!='play')menu();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
